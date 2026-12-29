@@ -9,6 +9,6 @@
     "set-admin-claim": "node scripts/set-admin-claim.mjs"
   },
   "devDependencies": {
-    "@firebase/rules-unit-testing": "^5.0.1"
+    "@firebase/rules-unit-testing": "^6.0.0"
   }
 }
