@@ -3,7 +3,7 @@ package com.example.ui.auth
 import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
-import android.util.Log
+import com.example.util.AppLog
 import androidx.credentials.ClearCredentialStateRequest
 import androidx.credentials.CredentialManager
 import androidx.credentials.CustomCredential
@@ -112,12 +112,12 @@ fun onGoogleSignInClicked(
                 onAuthError("Loại thông tin xác thực không hợp lệ.")
             }
         } catch (e: GetCredentialCancellationException) {
-            Log.w(TAG, "Google Sign-In flow cancelled or dismissed: ${e.message}", e)
+            AppLog.w(TAG, "Google Sign-In flow cancelled or dismissed: ${e.message}", e)
             onAuthCancelled()
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            Log.e(TAG, "Google Sign-In failed", e)
+            AppLog.e(TAG, "Google Sign-In failed", e)
             onAuthError(e.localizedMessage ?: "Đăng nhập Google thất bại.")
         }
     }
@@ -133,7 +133,7 @@ fun signOutUser(
             try {
                 credentialManager.clearCredentialState(ClearCredentialStateRequest())
             } catch (e: Exception) {
-                Log.w(TAG, "Failed to clear credential state: ${e.message}")
+                AppLog.w(TAG, "Failed to clear credential state: ${e.message}")
             } finally {
                 Firebase.auth.signOut()
                 onSignOutComplete()

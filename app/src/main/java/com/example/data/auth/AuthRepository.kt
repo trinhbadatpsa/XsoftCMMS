@@ -10,13 +10,18 @@ import androidx.credentials.CustomCredential
 import androidx.credentials.GetCredentialRequest
 import androidx.credentials.exceptions.GetCredentialCancellationException
 import com.example.R
+import com.example.core.resilience.ResilienceChecker
+import com.example.core.resilience.ResilienceSignal
 import com.example.data.firestore.awaitTask
+import com.example.data.iot.FeatureFlags
+import com.example.util.AppLog
 import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential.Companion.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.FirebaseUser
 import com.google.firebase.auth.GoogleAuthProvider
+import com.google.firebase.crashlytics.FirebaseCrashlytics
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.SetOptions
@@ -41,6 +46,7 @@ class FirebaseAuthRepositoryImpl(
     private val auth: FirebaseAuth,
     private val firestore: FirebaseFirestore,
     private val appContext: Context,
+    private val resilienceChecker: ResilienceChecker? = null,
 ) : AuthRepository {
 
     override fun currentUser(): FirebaseUser? = auth.currentUser
@@ -54,6 +60,20 @@ class FirebaseAuthRepositoryImpl(
     }
 
     override suspend fun signInWithGoogle(activityContext: Context): Result<FirebaseUser> {
+        resilienceChecker?.let { checker ->
+            val signal = checker.evaluate()
+            if (signal != ResilienceSignal.NONE) {
+                AppLog.w(TAG, "Resilience signal detected: $signal")
+                runCatching {
+                    val crashlytics = FirebaseCrashlytics.getInstance()
+                    crashlytics.setCustomKey("resilience_signal", signal.name)
+                    crashlytics.recordException(IllegalStateException("Resilience signal: $signal"))
+                }
+                if (FeatureFlags.RESILIENCE_ENFORCE) {
+                    return Result.failure(SecurityException("Thiết bị không đạt kiểm tra toàn vẹn ($signal)."))
+                }
+            }
+        }
         return try {
             val clientId = try {
                 appContext.getString(R.string.default_web_client_id)
@@ -97,17 +117,17 @@ class FirebaseAuthRepositoryImpl(
                     )
                     .awaitTask()
             }.onFailure { err ->
-                Log.w(TAG, "Unable to sync user profile timestamp", err)
+                AppLog.w(TAG, "Unable to sync user profile timestamp", err)
             }
 
             Result.success(user)
         } catch (e: GetCredentialCancellationException) {
-            Log.w(TAG, "Google Sign-In flow cancelled or dismissed: ${e.message}", e)
+            AppLog.w(TAG, "Google Sign-In flow cancelled or dismissed: ${e.message}", e)
             Result.failure(e)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            Log.e(TAG, "Google Sign-In failed", e)
+            AppLog.e(TAG, "Google Sign-In failed", e)
             Result.failure(e)
         }
     }
@@ -117,7 +137,7 @@ class FirebaseAuthRepositoryImpl(
             try {
                 CredentialManager.create(appContext).clearCredentialState(ClearCredentialStateRequest())
             } catch (e: Exception) {
-                Log.w(TAG, "Failed to clear credential state: ${e.message}")
+                AppLog.w(TAG, "Failed to clear credential state: ${e.message}")
             } finally {
                 auth.signOut()
             }
@@ -138,7 +158,7 @@ class FirebaseAuthRepositoryImpl(
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            Log.e(TAG, "Account deletion failed", e)
+            AppLog.e(TAG, "Account deletion failed", e)
             Result.failure(e)
         }
     }

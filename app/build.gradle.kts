@@ -22,6 +22,8 @@ android {
     targetSdk = 36
     versionCode = computeVersionCode()
     versionName = "7.1.0"
+    val expectedCertSha256 = (System.getenv("EXPECTED_CERT_SHA256") ?: "").replace("\"", "")
+    buildConfigField("String", "EXPECTED_CERT_SHA256", "\"$expectedCertSha256\"")
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }
@@ -135,6 +137,7 @@ dependencies {
   implementation(libs.androidx.credentials.play.services)
   implementation(libs.googleid)
   implementation(libs.firebase.appcheck.recaptcha)
+  implementation(libs.firebase.appcheck.playintegrity)
   implementation(libs.firebase.appcheck.debug)
   implementation(libs.kotlinx.coroutines.android)
   implementation(libs.kotlinx.coroutines.core)

@@ -6,7 +6,7 @@
 [![Kotlin](https://img.shields.io/badge/Kotlin-2.4.21-purple.svg)](gradle/libs.versions.toml)
 [![License](https://img.shields.io/badge/license-Proprietary-red.svg)](LICENSE)
 
-Native Android (**Kotlin + Jetpack Compose + Material 3**, **Android 8.0+ / API 26+**) CMMS application rewritten and hardened from the imported `trinhbadatpsa/XsoftCMMS` repository. Contains **51 main Kotlin source files + 1 debug-only file (`src/debug/`) + 26 unit test files (+1 instrumented test template = 79 total)**.
+Native Android (**Kotlin + Jetpack Compose + Material 3**, **Android 8.0+ / API 26+**) CMMS application rewritten and hardened from the imported `trinhbadatpsa/XsoftCMMS` repository. Contains **55 main Kotlin source files + 1 debug-only file (`src/debug/`) + 37 unit test files (+1 instrumented test template = 94 total)**.
 
 - **Package / Application ID**: `com.aistudio.xsoftcmms.q7v2nm` (`namespace = "com.example"`)
 - **SDK**: `compileSdk = 36`, `targetSdk = 36`, `minSdk = 26` (Android 8.0+)
@@ -168,10 +168,10 @@ Terminal-state protection: `firestore.rules` rejects updates once a `WorkOrder` 
 - **Debug provider (dev)**: `DebugAppCheckProviderFactory` is installed in [`app/src/main/java/com/example/core/AppCheckHelper.kt`](app/src/main/java/com/example/core/AppCheckHelper.kt) when `BuildConfig.DEBUG` is true. Copy the debug token UUID from logcat (`DebugAppCheckProvider`) or pass it via intent extra `FIREBASE_APPCHECK_DEBUG_TOKEN`, then register it under **Manage debug tokens**.
 - **Release provider**: this workspace uses `RecaptchaAppCheckProviderFactory` with `R.string.recaptcha_site_key` from `firebase_applet_config.xml`.
 
-> **Note on `RecaptchaAppCheckProviderFactory`**: This workspace uses `RecaptchaAppCheckProviderFactory` because it was provisioned by AI Studio (default). On Android, the recommended production Play Store provider is **Play Integrity** (`PlayIntegrityAppCheckProviderFactory`). To migrate:
+> **Note on `RecaptchaAppCheckProviderFactory` vs Play Integrity**: `AppCheckHelper` supports switching between `"recaptcha"` (default) and `"play_integrity"` via `FeatureFlags.APP_CHECK_PROVIDER` (see [ADR-0006](docs/adr/0006-play-integrity-migration.md)). If `R.string.play_integrity_cloud_project_number` is empty, it falls back cleanly to Recaptcha. To cut over:
 > 1. Register release SHA-256 in Firebase Console → App Check → Apps → Play Integrity.
-> 2. Replace `RecaptchaAppCheckProviderFactory` with `PlayIntegrityAppCheckProviderFactory` in `AppCheckHelper.kt`.
-> 3. Remove `R.string.recaptcha_site_key` from `firebase_applet_config.xml`.
+> 2. Populate `R.string.play_integrity_cloud_project_number`.
+> 3. Flip `FeatureFlags.APP_CHECK_PROVIDER = "play_integrity"`.
 
 - Enable enforcement for Firestore and AI Logic only after every client sends valid App Check tokens.
 
@@ -213,7 +213,7 @@ If you add a new data class stored in Firestore, add a `-keep` rule for its pack
 │   ├── PULL_REQUEST_TEMPLATE.md
 │   ├── PULL_REQUEST_TEMPLATE.vi.md   # Vietnamese PR template
 │   ├── ISSUE_TEMPLATE/{bug_report,bug_report.vi,feature_request}.md
-│   └── workflows/android.yml         # CI: unit-tests, debug-apk, firestore-rules
+│   └── workflows/android.yml         # CI: unit-tests, debug-apk, firestore-rules, sast, dependency-scan, npm-audit
 ├── .gitignore                        # Secrets, keystores, build outputs, IDE, logs
 ├── .env.example                      # Secrets Gradle Plugin template
 ├── LICENSE                           # Proprietary license
@@ -228,7 +228,9 @@ If you add a new data class stored in Firestore, add a `-keep` rule for its pack
 ├── firebase.json                     # Firestore rules + indexes + emulator (port 8085)
 ├── firestore.rules                   # Zero-trust per-user rules
 ├── firestore.indexes.json            # Composite indexes
-├── firestore.test.js                 # Firestore emulator rules test suite (6 tests)
+├── firestore.test.js                 # Firestore emulator rules test suite (11 tests)
+├── PROMPTS.md                        # Prompt traceability log (PROMPT-62..75 + A1..A10)
+├── scripts/{check-licenses,check-ct}.sh # CI license check & manual CT verification script
 ├── README.md                         # English documentation (this file)
 ├── docs/
 │   ├── adr/
@@ -239,9 +241,13 @@ If you add a new data class stored in Firestore, add a `-keep` rule for its pack
 │   │   ├── 0005-shared-firebase-project-risk.md
 │   │   ├── 0006-play-integrity-migration.md
 │   │   └── 0007-resilience-root-tamper.md
+│   ├── ANDROID_V7_1_0_STATUS.md      # Release readiness status & owner checklist
+│   ├── security/
+│   │   ├── CERTIFICATE_TRANSPARENCY.md # CT posture & manual openssl verification
+│   │   └── SYNC_QUEUE_ENCRYPTION.md  # SyncQueueCrypto AES-256-GCM evaluation
 │   ├── performance/
 │   │   ├── STARTUP_BENCHMARK.md      # Physical device startup & Baseline Profile guide
-│   │   └── MINIFY_VERIFICATION.md    # R8 / minify smoke test & decision log
+│   │   └── MINIFY_VERIFICATION.md    # R8 / minify smoke test & verbose log audit
 │   ├── play/
 │   │   └── RELEASE_NOTES_v7.1.0.md   # Play Store submission copy template
 │   ├── assetlinks.json.example       # Optional App Links verification template
@@ -273,6 +279,8 @@ If you add a new data class stored in Firestore, add a `-keep` rule for its pack
         │   └── java/com/example/
         │       ├── MainActivity.kt   # Entry point + enableEdgeToEdge()
         │       ├── core/{AppModule,AppCheckHelper}.kt
+        │       ├── core/rbac/AdminRbacPolicy.kt
+        │       ├── core/resilience/ResilienceChecker.kt
         │       ├── ar/{ArAvailability,ArGuidanceEngine}.kt
         │       ├── data/
         │       │   ├── ai/{VisionScannerService,VisionResult,ThinkingLevelCompat,OfflineVisionDefectClassifier}.kt
@@ -285,7 +293,7 @@ If you add a new data class stored in Firestore, add a `-keep` rule for its pack
         │       │   ├── model/CmmsModels.kt
         │       │   ├── privacy/AnalyticsConsentStore.kt
         │       │   ├── repository/CmmsRepository.kt
-        │       │   └── sync/{OfflineSyncQueue,SyncConflictResolver}.kt
+        │       │   └── sync/{OfflineSyncQueue,SyncConflictResolver,SyncQueueCrypto}.kt
         │       ├── ui/
         │       │   ├── MainShell.kt
         │       │   ├── ar/{ArRepairScreen,ArRepairViewModel}.kt
@@ -299,57 +307,75 @@ If you add a new data class stored in Firestore, add a `-keep` rule for its pack
         │       │   │            CrossAuditScreen,CameraAiScreen}.kt
         │       │   ├── theme/{Color,Theme,Type}.kt
         │       │   └── viewmodel/CmmsViewModel.kt
-        │       └── util/{ConnectivityMonitor,ImageCompressor}.kt
-        ├── test/java/com/example/    # JUnit + Robolectric + Compose UI + MockK + Turbine (26 files: 25 suites / 111 tests + 1 manual checklist)
+        │       └── util/{AppLog,ConnectivityMonitor,ImageCompressor}.kt
+        ├── test/java/com/example/    # JUnit + Robolectric + Compose UI + MockK + Turbine (37 files: 36 suites / 152 tests + 1 manual checklist)
         │   ├── ArGuidanceAndVisionTest.kt
         │   ├── ExampleRobolectricTest.kt
         │   ├── ExampleUnitTest.kt
         │   ├── ReleaseMinificationSmokeTest.kt
         │   ├── ar/ArGuidanceServiceTest.kt
-        │   ├── core/NetworkSecurityConfigTest.kt
+        │   ├── core/{AppCheckHelperTest,NetworkSecurityConfigTest}.kt
+        │   ├── core/rbac/AdminRbacPolicyTest.kt
+        │   ├── core/resilience/ResilienceCheckerTest.kt
         │   ├── data/ai/{OfflineVisionDefectClassifierTest,ThinkingLevelCompatTest,VisionScannerServiceTest}.kt
         │   ├── data/auth/{AuthRepositoryTest,AuthViewModelTest}.kt
+        │   ├── data/catalog/TechnicalCatalogTest.kt
+        │   ├── data/export/ReportExporterTest.kt
         │   ├── data/firestore/FirestoreErrorsTest.kt
+        │   ├── data/iot/IotGatewayTest.kt
+        │   ├── data/model/CmmsModelsTest.kt
         │   ├── data/privacy/AnalyticsConsentStoreTest.kt
         │   ├── data/repository/{CmmsRepositoryTest,CmmsRepositoryValidationTest}.kt
-        │   ├── data/sync/OfflineSyncQueueTest.kt
-        │   ├── ui/forms/SignaturePadCanvasTest.kt
+        │   ├── data/sync/{OfflineSyncQueueTest,SyncQueueCryptoTest}.kt
+        │   ├── ui/forms/{DynamicFieldComponentsTest,SignaturePadCanvasTest}.kt
         │   ├── ui/screens/{AccountDeletionScreenTest,AnalyticsConsentScreenTest,
         │   │               CameraAiScreenTest,DashboardScreenTest,EquipmentScreenTest,
         │   │               MaintenanceScreenTest,OperationsScreenTest}.kt
-        │   └── util/{ConnectivityMonitorTest,ImageCompressorTest}.kt
+        │   ├── ui/viewmodel/CmmsViewModelTest.kt
+        │   └── util/{AppLogTest,ConnectivityMonitorTest,ImageCompressorTest}.kt
         └── androidTest/java/com/example/
             └── ExampleInstrumentedTest.kt
 ```
 
 ## Test Suite
-Runs on the local JVM with JUnit 4, Robolectric (`sdk = [36]`), Compose UI Test (`ui-test-junit4`), `kotlinx-coroutines-test`, MockK, and Turbine (**111 unit & UI tests passing across 25 suites**, plus 1 manual R8 checklist file), and **6 Firestore emulator rules tests** (`firestore.test.js`).
+Runs on the local JVM with JUnit 4, Robolectric (`sdk = [36]`), Compose UI Test (`ui-test-junit4`), `kotlinx-coroutines-test`, MockK, and Turbine (**152 unit & UI tests passing across 36 suites, 0 skipped**, plus 1 manual R8 checklist file), and **11 Firestore emulator rules tests** (`firestore.test.js`).
 
-### Test Breakdown (111 total)
-| File | Tests | Coverage |
+### Test Breakdown (152 total)
+| File | Tests | Scope |
 |---|---|---|
-| `AuthRepositoryTest` | 15 | `currentUser`, `authState` null→user→null (Turbine), `signIn` success/cancel/`ApiException(10)`/invalid cred/missing Activity, `signOut`, `deleteAccount` success & failures, VM delete states |
-| `VisionScannerServiceTest` | 11 | `CLOUD_PRIMARY`, `CLOUD_FALLBACK` (503 / `RESOURCE_EXHAUSTED` / `DEADLINE_EXCEEDED`), non-transient 403, dual fail, offline `LOCAL`, App Check enforcement, empty inputs |
-| `AuthViewModelTest` | 9 | Turbine `Loading`→`Error`/`Success`, thrown exception, duplicate-call guard, cancellation, `signOut`, `deleteAccount` success/fail/throw |
-| `ConnectivityMonitorTest` | 9 | initial offline, refresh, callback register/unregister + transitions, null service, `awaitOnline` immediate/suspend/timeout, all transport labels, `SecurityException` fallback |
-| `OfflineVisionDefectClassifierTest` | 9 | overheat, corrosion, leak, crack, mixed priority, 1×1, normal + cache, 15-item cap + corrupt JSON, WO template mapping |
-| `CmmsRepositoryTest` | 8 | asset create/update + bounds + `updatedBy`, log sanitization, WO open force, completed lock, CM batch completion, `PERMISSION_DENIED` mapping |
+| `AuthRepositoryTest` | 15 | `currentUser`, `authState` null→user→null (Turbine), `signIn` success/cancel/`ApiException(10)`/invalid cred/missing Activity, `signOut`, `deleteAccount` success & failures |
+| `VisionScannerServiceTest` | 15 | `CLOUD_PRIMARY`, `CLOUD_FALLBACK` (429/503/`RESOURCE_EXHAUSTED`/`DEADLINE_EXCEEDED`), 400/401/403/AppCheck non-fallback, dual fail, timeout, URI/drawable decode, `scanImagesForForm`, `inspectEquipmentDefect` |
+| `OfflineVisionDefectClassifierTest` | 10 | overheat, corrosion, leak, crack, mixed overheat+leak priority, unknown fallback, partial corrupt JSON, corrupt cache safety, 15-item cap, WO template mapping |
+| `AuthViewModelTest` | 9 | Turbine `Loading`→`Error`/`Success`, thrown exception, duplicate-call guard, cancellation, `signOut`, `deleteAccount` |
+| `ConnectivityMonitorTest` | 9 | initial offline, refresh, callback transitions, null service, `awaitOnline`, transport labels, `SecurityException` fallback |
+| `CmmsRepositoryTest` | 8 | asset CRUD + bounds + `updatedBy`, log sanitization, WO open force, completed lock, CM batch completion, `PERMISSION_DENIED` |
+| `ResilienceCheckerTest` | 6 | root/test-keys/mounts/debugger/tamper SHA-256 checks, `NONE`/`MULTIPLE` signals |
+| `AppCheckHelperTest` | 4 | debug override, `"recaptcha"` default, `"play_integrity"` with project number, fallback when missing |
 | `AnalyticsConsentStoreTest` | 4 | defaults `false`, `setConsent(true/false)`, concurrent last-wins |
-| `ImageCompressorTest` | 4 | small no-upscale, large scale-down ≤1920px, deterministic SHA-256, missing file failure |
-| `OfflineSyncQueueTest` | 4 | offline enqueue + drain, backoff 5× to `FAILED`, conflict `SKIP`, resume after kill |
-| `OperationsScreenTest` | 4 | active form render, month shifts, scanner dialog open, search input |
+| `CmmsModelsTest` | 4 | `ScheduleUtils`, `AnomalyEvaluator`, `WorkOrder`/enum helpers |
+| `CmmsViewModelTest` | 4 | initial state, filtering, anomaly handling, CRUD forwarding |
+| `ImageCompressorTest` | 4 | no-upscale, scale-down ≤1920px, deterministic SHA-256, missing file |
+| `IotGatewayTest` | 4 | `FeatureFlags.IOT_ENABLED == false`, `DisabledIotGateway`, `MqttIotGateway` guard, `SensorReading` |
+| `OfflineSyncQueueTest` | 4 | enqueue + drain, backoff 5× to `FAILED`, conflict `SKIP`, resume after kill |
+| `OperationsScreenTest` | 4 | active form render, month shifts, scanner dialog, search input |
 | `ThinkingLevelCompatTest` | 4 | `LOW` (0), `MINIMAL` (128), `MEDIUM`/`HIGH`, unknown fallback |
-| `AccountDeletionScreenTest` | 3 | confirm success (`onDone`), failure error display, cancel callback |
-| `CameraAiScreenTest` | 3 | screen & buttons render, offline rust sample result card, create WO callback |
+| `AccountDeletionScreenTest` | 3 | confirm success, failure error display, cancel callback |
+| `AdminRbacPolicyTest` | 3 | 4-tier RBAC matrix & permission guard checks |
+| `CameraAiScreenTest` | 3 | screen & buttons, offline rust sample card, create WO callback |
 | `DashboardScreenTest` | 3 | empty state seed button, error banner, AI scan & export callbacks |
 | `EquipmentScreenTest` | 3 | list item render, add dialog trigger, AR repair callback |
-| `MaintenanceScreenTest` | 3 | open WO complete callback, completed state label, new WO dialog trigger |
+| `MaintenanceScreenTest` | 3 | open WO complete, completed state label, new WO dialog |
+| `ReportExporterTest` | 3 | CSV/XLSX asset register & BM.QT.KT.04.03 month export, FileProvider failure |
+| `TechnicalCatalogTest` | 3 | 17 technical systems, forms catalog, unique codes |
 | `AnalyticsConsentScreenTest` | 2 | Enable → `true`, Skip → `false` |
-| `ArGuidanceAndVisionTest` | 2 | AR session step navigation, offline defect classifier accuracy |
+| `AppLogTest` | 2 | debug-gated `v/d/i`, always-on `w/e` |
+| `ArGuidanceAndVisionTest` | 2 | AR session step navigation, offline defect classifier |
 | `ArGuidanceServiceTest` | 2 | ordered `RepairStep` loading + checklist sync, `ArAvailability` fallback |
-| `CmmsRepositoryValidationTest` | 2 | debug-only `FirestoreRulesValidator` bounds/ownership, `SyncConflictResolver` `SKIP`/`MERGE_FIELDS`/`APPLY` |
+| `CmmsRepositoryValidationTest` | 2 | debug-only `FirestoreRulesValidator`, `SyncConflictResolver` |
 | `FirestoreErrorsTest` | 2 | code mapping, nested cause unwrap |
-| `NetworkSecurityConfigTest` | 2 | `cleartextTrafficPermitted="false"`, system trust anchor, resource linkage |
+| `NetworkSecurityConfigTest` | 2 | `cleartextTrafficPermitted="false"`, system trust anchor |
+| `SyncQueueCryptoTest` | 2 | plaintext default, AES-256-GCM envelope round-trip, legacy plaintext read, corrupt rejection |
+| `DynamicFieldComponentsTest` | 1 | renders all 11 dynamic field types & callbacks |
 | `SignaturePadCanvasTest` | 1 | stroke ordering, undo, clear |
 | `ExampleUnitTest` | 1 | baseline JVM smoke test |
 | `ExampleRobolectricTest` | 1 | baseline Robolectric smoke test |
@@ -357,29 +383,44 @@ Runs on the local JVM with JUnit 4, Robolectric (`sdk = [36]`), Compose UI Test 
 ### Coverage (JaCoCo)
 Run `./gradlew :app:jacocoTestReport` → HTML report at `app/build/reports/jacoco/jacocoTestReport/html/index.html` and XML at `app/build/reports/jacoco/jacocoTestReport/jacocoTestReport.xml`. CI uploads the HTML report artifact on every push.
 
-**Baseline → Current (v7.1.0)**: overall moved from `10.3% line / 8.7% branch` to **`44.4% line / 30.3% branch`**. Combined 4-package data layer coverage is **`58.3% line / 46.8% branch`**.
+**Quality Gate Target**: **55% line** threshold (`data/ai` gate: `>= 55.0%` line / `>= 46.0%` branch — exceeded). All figures below use unified **line** / **branch** metrics.
+
+**Baseline → Current (v7.1.0)**: overall moved from `10.3% line / 8.7% branch` to **`55.3% line / 40.2% branch`**. Combined data layer (`com.example.data.*`) coverage is **`73.7% line / 55.7% branch`**.
 
 | Package | Line % | Branch % |
 |---|---|---|
-| `data/repository` | 59.9% (169/282) | 47.5% (58/122) |
-| `data/sync` | 55.6% (154/277) | 45.0% (45/100) |
-| `data/ai` | 54.3% (292/538) | 45.1% (119/264) |
-| `data/auth` | 88.1% (74/84) | 75.0% (15/20) |
-| **Data layer (4 pkgs)** | **58.3% (689/1181)** | **46.8% (237/506)** |
+| `core/rbac` | 100.0% (131/131) | 69.2% (27/39) |
+| `core/resilience` | 75.9% (44/58) | 49.2% (32/65) |
+| `core` | 22.2% (18/81) | 33.3% (12/36) |
+| `data/ai` | **67.7% (364/538)** | **56.8% (150/264)** |
+| `data/auth` | 79.4% (77/97) | 66.7% (16/24) |
+| `data/catalog` | 98.5% (193/196) | 100.0% (2/2) |
+| `data/export` | 97.4% (262/269) | 82.1% (87/106) |
 | `data/firestore` | 79.0% (49/62) | 56.9% (29/51) |
+| `data/iot` | 100.0% (11/11) | N/A (0/0) |
+| `data/model` | 98.9% (183/185) | 78.3% (47/60) |
 | `data/privacy` | 100.0% (13/13) | 100.0% (2/2) |
-| `util` | 98.0% (100/102) | 75.0% (45/60) |
-| `ui/screens` | 57.1% (1565/2743) | 35.7% (308/863) |
-| **Overall (incl. Compose UI)** | **44.4% (3166/7138)** | **30.3% (713/2351)** |
+| `data/repository` | 59.9% (169/282) | 47.5% (58/122) |
+| `data/sync` | 57.2% (182/318) | 45.6% (52/114) |
+| **Data layer (`com.example.data.*`)** | **73.7% (1504/2042)** | **55.7% (443/796)** |
+| `ui/forms` | 72.5% (187/258) | 46.2% (54/117) |
+| `ui/screens` | 56.6% (1565/2764) | 34.6% (308/889) |
+| `ui/theme` | 100.0% (132/132) | N/A (0/0) |
+| `ui/viewmodel` | 80.1% (125/156) | 33.8% (25/74) |
+| `util` | 98.3% (115/117) | 79.7% (59/74) |
+| **Overall (incl. Compose UI)** | **55.3% (4116/7437)** | **40.2% (1016/2525)** |
 
-Screen line coverage (5 core + 2 privacy screens): `AnalyticsConsentScreenKt` **100.0%**, `OperationsScreenKt` **96.0%**, `AccountDeletionScreenKt` **95.7%**, `EquipmentScreenKt` **90.7%**, `CameraAiScreenKt` **81.9%**, `MaintenanceScreenKt` **79.7%**, `DashboardScreenKt` **78.4%**.
+`data/ai` breakdown: `OfflineVisionDefectClassifier.kt` **100.0% line / 89.5% branch**, `ThinkingLevelCompat.kt` **100.0% line / 100.0% branch**, `VisionResult.kt` **100.0% line**, `VisionScannerService.kt` **47.7% line / 36.7% branch**.
 
 ## CI (GitHub Actions)
 Workflow: [`.github/workflows/android.yml`](.github/workflows/android.yml)
 Runs on every push/PR to `main` or `develop` (JDK 21):
-- Job `unit-tests`: 111 JVM/Robolectric/Compose UI tests + JaCoCo coverage report + artifacts
+- Job `unit-tests`: 152 JVM/Robolectric/Compose UI tests + JaCoCo coverage report + artifacts
 - Job `debug-apk`: `:app:assembleDebug` + `app-debug.apk` artifact
-- Job `firestore-rules`: 6 emulator tests via `firestore.test.js`
+- Job `firestore-rules`: 11 emulator tests via `firestore.test.js`
+- Job `sast` (`continue-on-error: true`): Semgrep `p/kotlin` + `p/android` + SARIF artifact
+- Job `dependency-scan` (`continue-on-error: true`): Gradle runtime dependency tree + `scripts/check-licenses.sh` (blocks GPL/AGPL/LGPL/SSPL) + `license-checker --summary`
+- Job `npm-audit` (`continue-on-error: true`): `npm audit --audit-level=high`
 
 ### Dependabot
 [`.github/dependabot.yml`](.github/dependabot.yml) opens weekly PRs for:
@@ -400,10 +441,10 @@ Runs on every push/PR to `main` or `develop` (JDK 21):
 - **Minimum Android Version**: Android 8.0 (API 26) or newer.
 - **ARCore Optional**: Devices without ARCore support or camera permission fall back to CameraX 2D preview / simulated overlay.
 - **App Check & Cloud AI**: Cloud AI Vision calls require network connectivity and valid Firebase App Check attestation; offline defect classification runs locally on-device.
-- **Network Security**: `network_security_config.xml` enforces `cleartextTrafficPermitted="false"`. Verified via `NetworkSecurityConfigTest`. TLS pinning is commented out (optional, see OWASP MASVS).
+- **Network Security & CT**: `network_security_config.xml` enforces `cleartextTrafficPermitted="false"` (verified via `NetworkSecurityConfigTest`). Google-managed CAs provide embedded SCTs; TLS pinning is intentionally disabled to avoid rotation outages. See [`docs/security/CERTIFICATE_TRANSPARENCY.md`](docs/security/CERTIFICATE_TRANSPARENCY.md) and manual `scripts/check-ct.sh`.
 - **Crash Reporting**: Firebase Crashlytics + Analytics enabled. View crashes at Firebase Console → Crashlytics. Non-fatal exceptions from `AppCheckHelper` are recorded with custom keys (`version_name`, `is_debug`, `vision_source`).
 - **ANR Monitoring**: Android Vitals (Play Console) tracks ANRs after release. Local testing: `adb shell am monitor` → trigger ANR → `adb bugreport`.
-- **Offline Sync Persistence**: `SyncOp` items persist in internal app storage (`context.filesDir/xsoft_sync_ops.json`) so queued writes survive process death mid-drain without needing a local Room database or relaxed Firestore rules.
+- **Offline Sync Persistence & Optional Encryption**: `SyncOp` items persist in `context.filesDir/xsoft_sync_ops.json` wrapped by `SyncQueueCrypto` (`FeatureFlags.SYNC_QUEUE_ENCRYPTED = false` default; zero-dep AndroidKeyStore AES-256-GCM envelope with legacy plaintext read compatibility — see [`docs/security/SYNC_QUEUE_ENCRYPTION.md`](docs/security/SYNC_QUEUE_ENCRYPTION.md)).
 - **Backup Rules**: `android:allowBackup="false"` plus explicit exclusions for `xsoft_sync_ops.json`, `xsoft_offline_queue.json`, and `firebase_app_check.xml` (`backup_rules.xml` + `data_extraction_rules.xml`) prevent leaking queued ops or App Check tokens across devices.
 - **Baseline Profile**: `androidx.profileinstaller:1.4.0` and placeholder `app/src/main/baseline-prof.txt` are included; generated Macrobenchmark rules should be captured on an API 33+ device before Play Store launch. See [`docs/performance/STARTUP_BENCHMARK.md`](docs/performance/STARTUP_BENCHMARK.md) and [Baseline Profiles guide](https://developer.android.com/topic/performance/baselineprofiles/overview).
 - **Release Minification Rollout**: `isMinifyEnabled = false` is kept as safe default (see [`docs/performance/MINIFY_VERIFICATION.md`](docs/performance/MINIFY_VERIFICATION.md) and `ReleaseMinificationSmokeTest.kt`). To enable:
@@ -570,12 +611,12 @@ Before shipping any APK:
 ### MASVS-STORAGE
 - [x] No secrets in SharedPreferences/logs/source.
 - [x] `.env` excluded via `.gitignore`.
-- [ ] Evaluate encrypting `xsoft_sync_ops.json` if sensitive fields are added.
+- [x] Evaluated & implemented opt-in AES-256-GCM encryption for `xsoft_sync_ops.json` (`SyncQueueCrypto`, default `SYNC_QUEUE_ENCRYPTED = false`; device keystore QA pending — see [`docs/security/SYNC_QUEUE_ENCRYPTION.md`](docs/security/SYNC_QUEUE_ENCRYPTION.md)).
 - [x] App Check token managed by Firebase SDK.
 
 ### MASVS-CRYPTO
 - [x] TLS 1.2+ enforced by Firebase SDK.
-- [x] No custom crypto.
+- [x] Standard platform `AndroidKeyStore` AES-256-GCM only (no custom crypto algorithms).
 - [x] No hardcoded keys.
 
 ### MASVS-AUTH
@@ -587,7 +628,7 @@ Before shipping any APK:
 ### MASVS-NETWORK
 - [x] `network_security_config.xml` present (optional commented TLS pinning).
 - [x] `cleartextTrafficPermitted="false"`.
-- [ ] Certificate transparency verification during enterprise review.
+- [x] Certificate Transparency posture documented + manual `scripts/check-ct.sh` provided (see [`docs/security/CERTIFICATE_TRANSPARENCY.md`](docs/security/CERTIFICATE_TRANSPARENCY.md)).
 
 ### MASVS-PLATFORM
 - [x] `allowBackup="false"` plus backup/data extraction rules exclude sensitive files.
@@ -598,13 +639,13 @@ Before shipping any APK:
 ### MASVS-CODE
 - [ ] Enable `isMinifyEnabled = true` for release after QA (currently `false` — see Release Minification Rollout).
 - [x] `debuggable false` for release builds.
-- [ ] Confirm verbose logs stripped under R8.
+- [ ] Verbose logs: static migration to `AppLog` DONE; device Release Logcat verification **BLOCKED_DEVICE** (see [`docs/performance/MINIFY_VERIFICATION.md`](docs/performance/MINIFY_VERIFICATION.md)).
 - [x] No `WebView.setJavaScriptEnabled(true)`.
 
 ### MASVS-RESILIENCE
-- [ ] Root detection (deferred — see [ADR-0007](docs/adr/0007-resilience-root-tamper.md)).
-- [ ] Anti-tamper (deferred — see [ADR-0007](docs/adr/0007-resilience-root-tamper.md)).
-- [ ] Migrate from Recaptcha App Check to Play Integrity API (deferred — see [ADR-0006](docs/adr/0006-play-integrity-migration.md)).
+- [x] Root detection heuristic implemented (non-blocking default `RESILIENCE_ENFORCE = false` — see [ADR-0007](docs/adr/0007-resilience-root-tamper.md)).
+- [x] Anti-tamper signature check implemented (`BuildConfig.EXPECTED_CERT_SHA256` from env, non-blocking default — see [ADR-0007](docs/adr/0007-resilience-root-tamper.md)).
+- [ ] Play Integrity App Check cutover (code prep DONE via `FeatureFlags.APP_CHECK_PROVIDER`; Console registration **BLOCKED_CONSOLE** — see [ADR-0006](docs/adr/0006-play-integrity-migration.md)).
 
 ### MASVS-PRIVACY
 - [x] Camera permission requested at use-time.
@@ -749,18 +790,18 @@ adb shell pm get-app-links com.aistudio.xsoftcmms.q7v2nm
 - [ ] Android Studio Ladybug+ → Gradle Sync passes without errors.
 - [ ] `.env` (from `.env.example`) and `app/google-services.json` are valid.
 - [ ] `./gradlew --version` reports Gradle `9.3.1` + JDK 17/21.
-- [ ] `./gradlew :app:testDebugUnitTest` — 111 tests pass (25 suites).
-- [ ] `./gradlew :app:jacocoTestReport` — HTML/XML reports exist (`44.4%` overall line / `58.3%` data layer — see 5.1).
+- [x] `./gradlew :app:testDebugUnitTest` — **152 tests pass (36 suites, 0 skipped)**.
+- [x] `./gradlew :app:jacocoTestReport` — HTML/XML reports exist (**`55.3%` line overall / `73.7%` line data layer** — see 5.1).
 - [ ] `./gradlew :app:assembleDebug` → `app/build/outputs/apk/debug/app-debug.apk`.
 - [ ] `./gradlew :app:assembleRelease` with `VERSION_CODE`/`KEYSTORE_PATH`/`STORE_PASSWORD`/`KEY_PASSWORD` → APK signed with alias `upload`.
-- [ ] `npm run test:rules` → 6 Firestore rules tests pass (port 8085).
-- [ ] `firebase deploy --only firestore:rules,firestore:indexes` succeeded.
+- [x] `npm run test:rules` → **11 Firestore rules tests pass** (port 8085).
+- [x] `firebase deploy --only firestore:rules,firestore:indexes` succeeded.
 
-### 5.1. Coverage Improvement Plan (baseline 10.3% → 44.4% overall / 58.3% data layer)
-- [ ] Open `app/build/reports/jacoco/jacocoTestReport/html/index.html`.
-- [ ] Completed: `data/auth` (`88.1%` line / `75.0%` branch), `util` (`98.0%` line / `75.0%` branch), `data/privacy` (`100%`), `data/ai` (`54.3%` line / `45.1%` branch), and Compose UI tests for 7 screens (`57.1%` line in `ui/screens`).
-- [ ] Next priority: close the `0.7%` line gap on `data/ai` (`54.3%` → `55%+`) and add unit tests for remaining ViewModels/secondary screens.
-- [ ] Do not commit if coverage regresses.
+### 5.1. Coverage Status (baseline 10.3% → 55.3% line overall / 73.7% line data layer)
+- [x] Open `app/build/reports/jacoco/jacocoTestReport/html/index.html`.
+- [x] `data/ai` line gate (`>= 55.0%` line / `>= 46.0%` branch) exceeded: **`67.7%` line / `56.8%` branch**.
+- [x] New package suites added for `data/model` (`98.9%` line), `data/catalog` (`98.5%` line), `data/export` (`97.4%` line), `data/iot` (`100.0%` line), `ui/viewmodel` (`80.1%` line), `ui/forms` (`72.5%` line), `core/resilience` (`75.9%` line), `core/rbac` (`100.0%` line), `util` (`98.3%` line).
+- [ ] Do not commit if coverage regresses below the `55%` line threshold. See [`docs/ANDROID_V7_1_0_STATUS.md`](docs/ANDROID_V7_1_0_STATUS.md) and [`PROMPTS.md`](PROMPTS.md).
 
 ### Features on Device (Android 8.0+ / API 26+)
 - [ ] Google Sign-In via Credential Manager → enters `MainShell`, Firestore has `users/{uid}.lastLoginAt`.

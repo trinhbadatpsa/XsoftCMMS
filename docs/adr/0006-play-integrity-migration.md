@@ -1,27 +1,28 @@
 # ADR-0006: Migrate App Check from Recaptcha to Play Integrity
 
 ## Status
-Proposed (deferred to v7.2.0)
+Code prep **DONE** (`FeatureFlags.APP_CHECK_PROVIDER = "recaptcha"` default); Console registration **BLOCKED_CONSOLE** (deferred cutover to v7.2.0)
 
 ## Context
-- v7.1.0 uses `RecaptchaAppCheckProviderFactory` (AI Studio default).
-- On Android, Play Integrity is the recommended production provider for Firebase App Check.
-- Migration requires Play/release SHA-256 registration and swapping the App Check provider factory.
+- v7.1.0 defaults to `RecaptchaAppCheckProviderFactory` (AI Studio default).
+- `com.google.firebase:firebase-appcheck-playintegrity` is now included and wired behind `FeatureFlags.APP_CHECK_PROVIDER` (`"recaptcha" | "play_integrity"`).
+- On Android, Play Integrity is the recommended production provider for Firebase App Check once the release SHA-256 fingerprint and Cloud project number are registered.
 
 ## Decision
-Defer migration to v7.2.0. Continue with `RecaptchaAppCheckProviderFactory` (and `DebugAppCheckProviderFactory` in debug builds) for v7.1.0.
+Keep `FeatureFlags.APP_CHECK_PROVIDER = "recaptcha"` as the safe default for v7.1.0 (with `DebugAppCheckProviderFactory` in debug builds). `AppCheckHelper.resolveAppCheckProviderFactory(...)` supports switching to `"play_integrity"` once `R.string.play_integrity_cloud_project_number` is supplied, and gracefully falls back to Recaptcha if the project number is empty.
 
 ## Consequences
 - (+) v7.1.0 ships without disrupting existing Firebase AI Logic provisioning.
-- (-) Recaptcha provider is less idiomatic than Play Integrity on native Android builds.
-- (-) Enterprise security audits may flag non-Play-Integrity App Check enforcement.
+- (+) Switching to Play Integrity requires only Console registration, setting `play_integrity_cloud_project_number`, and toggling `APP_CHECK_PROVIDER`.
+- (-) Recaptcha provider remains active until Play Integrity SHA-256 registration is completed.
 
-## Migration Plan (v7.2.0)
-1. Register release SHA-256 fingerprint in Firebase Console → App Check → Apps → Play Integrity.
-2. Replace `RecaptchaAppCheckProviderFactory` with `PlayIntegrityAppCheckProviderFactory` in `AppCheckHelper.kt`.
-3. Remove `R.string.recaptcha_site_key` from `firebase_applet_config.xml` after cutover.
-4. Enable Play Integrity enforcement for Firestore and Firebase AI Logic.
-5. Run a 24-hour soak test on internal testing track.
+## Migration Plan (Owner Checklist for v7.2.0)
+1. Register release upload SHA-256 fingerprint in Firebase Console → App Check → Apps → Play Integrity.
+2. Populate `R.string.play_integrity_cloud_project_number` (via non-committed config or resource override).
+3. Flip `FeatureFlags.APP_CHECK_PROVIDER = "play_integrity"` (or bind to Remote Config).
+4. Remove `R.string.recaptcha_site_key` from `firebase_applet_config.xml` after cutover.
+5. Enable Play Integrity enforcement for Firestore and Firebase AI Logic.
+6. Run a 24-hour soak test on internal testing track.
 
 ## Revisit Triggers
 - Google deprecates Recaptcha App Check for Android.

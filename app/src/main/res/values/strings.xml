@@ -12,4 +12,5 @@
     <string name="cd_control_room_hero">Xsoft CMMS technical operations control room</string>
     <string name="cd_ai_scanner_banner">HMI display and pressure gauge preview</string>
     <string name="cd_app_emblem">Xsoft CMMS app emblem</string>
+    <string name="play_integrity_cloud_project_number"></string>
 </resources>

@@ -1,6 +1,6 @@
 package com.example.data.firestore
 
-import android.util.Log
+import com.example.util.AppLog
 import com.google.android.gms.tasks.Task
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestoreException
@@ -52,7 +52,7 @@ fun handleFirestoreError(exception: Throwable, operationType: OperationType, pat
     }
 
     val jsonString = errorInfoJson.toString()
-    Log.e("FirestoreError", "Firestore Error: $jsonString")
+    AppLog.e("FirestoreError", "Firestore Error: $jsonString")
     return jsonString
 }
 

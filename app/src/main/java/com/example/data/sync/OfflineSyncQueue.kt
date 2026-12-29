@@ -1,7 +1,7 @@
 package com.example.data.sync
 
 import android.content.Context
-import android.util.Log
+import com.example.util.AppLog
 import com.example.util.ConnectivityMonitor
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -77,6 +77,7 @@ class OfflineSyncQueue(
     private val clock: Clock = Clock.systemUTC(),
     private val delayProvider: suspend (Long) -> Unit = { delay(it) },
     private val isOnlineProvider: () -> Boolean = { connectivity?.isCurrentlyOnline() ?: true },
+    private val queueCrypto: SyncQueueCrypto = SyncQueueCrypto(),
 ) {
 
     private val mutex = Mutex()
@@ -152,7 +153,7 @@ class OfflineSyncQueue(
             if (remoteUpdatedAt != null) {
                 val resolution = SyncConflictResolver.resolve(op, remoteUpdatedAt)
                 if (resolution == Resolution.SKIP) {
-                    Log.i(TAG, "Conflict resolved SKIP for ${op.collection}/${op.docId} (remote=$remoteUpdatedAt > local=${op.enqueuedAt})")
+                    AppLog.i(TAG, "Conflict resolved SKIP for ${op.collection}/${op.docId} (remote=$remoteUpdatedAt > local=${op.enqueuedAt})")
                     updateOpState(op.id, OfflineQueueStatus.CONFLICT, error = "Bản ghi trên máy chủ mới hơn.")
                     processed++
                     continue
@@ -181,7 +182,7 @@ class OfflineSyncQueue(
             } catch (e: Exception) {
                 currentAttempts++
                 val backoffMs = computeSyncBackoffMs(currentAttempts)
-                Log.w(TAG, "Sync failed for ${op.id} (attempt $currentAttempts/$MAX_SYNC_ATTEMPTS), backoff=${backoffMs}ms", e)
+                AppLog.w(TAG, "Sync failed for ${op.id} (attempt $currentAttempts/$MAX_SYNC_ATTEMPTS), backoff=${backoffMs}ms", e)
                 if (currentAttempts >= MAX_SYNC_ATTEMPTS) {
                     updateOpState(op.id, OfflineQueueStatus.FAILED, attempts = currentAttempts, error = e.message)
                     return false
@@ -227,7 +228,7 @@ class OfflineSyncQueue(
 
     private fun readOpsUnsafe(): List<SyncOp> {
         if (!opsFile.exists()) return emptyList()
-        val raw = runCatching { opsFile.readText() }.getOrNull().orEmpty()
+        val raw = runCatching { queueCrypto.readText(opsFile) }.getOrNull().orEmpty()
         if (raw.isBlank()) return emptyList()
         val arr = JSONArray(raw)
         return (0 until arr.length()).map { idx ->
@@ -272,7 +273,7 @@ class OfflineSyncQueue(
                 },
             )
         }
-        opsFile.writeText(arr.toString(2))
+        queueCrypto.writeText(opsFile, arr.toString(2))
     }
 
     // --- Existing submission queue API preserved unchanged ---
