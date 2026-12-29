@@ -1,0 +1,2 @@
+# Placeholder — run ./gradlew :baselineprofile:pixel6Api34BenchmarkAndroidTest to regenerate
+# See docs/performance/STARTUP_BENCHMARK.md for physical device measurement and profile generation steps.

@@ -1,0 +1,15 @@
+<resources>
+    <string name="app_name">Xsoft CMMS</string>
+    <string name="nav_dashboard">Dashboard</string>
+    <string name="nav_operations">Operations</string>
+    <string name="nav_equipment">Equipment</string>
+    <string name="nav_maintenance">Work Orders</string>
+    <string name="nav_camera_ai">Camera AI</string>
+    <string name="nav_reports">Reports</string>
+    <string name="ar_guidance_title">AR Repair Guidance</string>
+    <string name="auth_sign_in_google">Sign in with Google</string>
+    <string name="auth_sign_out">Sign out</string>
+    <string name="cd_control_room_hero">Xsoft CMMS technical operations control room</string>
+    <string name="cd_ai_scanner_banner">HMI display and pressure gauge preview</string>
+    <string name="cd_app_emblem">Xsoft CMMS app emblem</string>
+</resources>

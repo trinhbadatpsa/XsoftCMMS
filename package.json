@@ -1,0 +1,14 @@
+{
+  "name": "xsoft-cmms-rules-tests",
+  "private": true,
+  "version": "7.1.0",
+  "scripts": {
+    "test:rules": "firebase emulators:exec --only firestore --project demo-no-project \"FIRESTORE_EMULATOR_HOST=127.0.0.1:8085 node --test firestore.test.js\"",
+    "test:web": "node --test web/tests/rbac-and-workflow.test.mjs",
+    "verify:gate": "bash scripts/verify-gate.sh",
+    "set-admin-claim": "node scripts/set-admin-claim.mjs"
+  },
+  "devDependencies": {
+    "@firebase/rules-unit-testing": "^5.0.1"
+  }
+}

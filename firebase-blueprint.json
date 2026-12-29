@@ -1,0 +1,103 @@
+{
+  "entities": {
+    "TechnicalAsset": {
+      "title": "TechnicalAsset",
+      "description": "An MEP or technical facility equipment asset tracked in the 12-system register.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID" },
+        "assetCode": { "type": "string", "description": "Catalog sequence code e.g. 6.1" },
+        "name": { "type": "string", "description": "Equipment name" },
+        "displayCode": { "type": "string", "description": "Facility asset code e.g. CH-01" },
+        "systemIndex": { "type": "integer", "description": "System number 1..12" },
+        "systemName": { "type": "string", "description": "Technical system name" },
+        "location": { "type": "string", "description": "Installation location" },
+        "model": { "type": "string", "description": "Brand or model" },
+        "serial": { "type": "string", "description": "Serial number" },
+        "manufactureYear": { "type": "string", "description": "Year of manufacture" },
+        "cycleDays": { "type": "integer", "description": "Preventive maintenance interval in days" },
+        "maintenanceCount": { "type": "integer", "description": "Completed maintenance cycles" },
+        "repairCount": { "type": "integer", "description": "Completed repair records" },
+        "lastMaintainedDate": { "type": "string", "description": "YYYY-MM-DD of last completed maintenance" },
+        "nextDueDate": { "type": "string", "description": "YYYY-MM-DD of next scheduled maintenance" },
+        "status": { "type": "string", "enum": ["OPERATIONAL", "ATTENTION", "FAULT"] },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp" }
+      },
+      "required": [
+        "userId", "assetCode", "name", "displayCode", "systemIndex", "systemName",
+        "location", "model", "serial", "manufactureYear", "cycleDays",
+        "maintenanceCount", "repairCount", "lastMaintainedDate", "nextDueDate",
+        "status", "createdAt", "updatedAt"
+      ]
+    },
+    "OperationLog": {
+      "title": "OperationLog",
+      "description": "A daily BM.QT.KT.04.03 equipment inspection reading with optional AI Vision prefill metadata.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID" },
+        "formId": { "type": "string", "description": "Operation form identifier" },
+        "formCode": { "type": "string", "description": "Official form code e.g. BM.QT.KT.04.03.03" },
+        "formTitle": { "type": "string", "description": "Form title" },
+        "systemName": { "type": "string", "description": "Associated system name" },
+        "logDate": { "type": "string", "description": "YYYY-MM-DD" },
+        "logTime": { "type": "string", "description": "HH:mm" },
+        "checkedBy": { "type": "string", "description": "Technician name" },
+        "readings": { "type": "object", "description": "Key-value map of field readings" },
+        "aiSuggestedKeys": { "type": "array", "description": "Field keys populated by Gemini AI Vision" },
+        "abnormalFlag": { "type": "boolean", "description": "True if any parameter breached thresholds" },
+        "abnormalSummary": { "type": "string", "description": "Detected anomaly details" },
+        "note": { "type": "string", "description": "Technical remarks and proposals" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp" }
+      },
+      "required": [
+        "userId", "formId", "formCode", "formTitle", "systemName",
+        "logDate", "logTime", "checkedBy", "readings", "aiSuggestedKeys",
+        "abnormalFlag", "abnormalSummary", "note", "createdAt", "updatedAt"
+      ]
+    },
+    "WorkOrder": {
+      "title": "WorkOrder",
+      "description": "A preventive or corrective maintenance work order with interactive checklist.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID" },
+        "assetId": { "type": "string", "description": "Linked TechnicalAsset document ID" },
+        "assetName": { "type": "string", "description": "Equipment name" },
+        "systemName": { "type": "string", "description": "Technical system name" },
+        "title": { "type": "string", "description": "Work order title" },
+        "woType": { "type": "string", "enum": ["PM", "CM", "INSPECTION"] },
+        "priority": { "type": "string", "enum": ["LOW", "MEDIUM", "HIGH", "CRITICAL"] },
+        "status": { "type": "string", "enum": ["OPEN", "IN_PROGRESS", "COMPLETED", "CANCELLED"] },
+        "assigneeName": { "type": "string", "description": "Assigned engineer" },
+        "dueDate": { "type": "string", "description": "YYYY-MM-DD" },
+        "checklistItems": { "type": "array", "description": "Checklist steps" },
+        "completedChecklistItems": { "type": "array", "description": "Completed checklist steps" },
+        "note": { "type": "string", "description": "Work notes" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp" }
+      },
+      "required": [
+        "userId", "assetId", "assetName", "systemName", "title", "woType",
+        "priority", "status", "assigneeName", "dueDate", "checklistItems",
+        "completedChecklistItems", "note", "createdAt", "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/assets/{assetId}": {
+      "schema": { "$ref": "#/entities/TechnicalAsset" },
+      "description": "User-scoped technical equipment register."
+    },
+    "/users/{userId}/operationLogs/{logId}": {
+      "schema": { "$ref": "#/entities/OperationLog" },
+      "description": "User-scoped daily BM.QT.KT.04.03 operation checklist logs."
+    },
+    "/users/{userId}/workOrders/{woId}": {
+      "schema": { "$ref": "#/entities/WorkOrder" },
+      "description": "User-scoped maintenance work orders and inspection checklists."
+    }
+  }
+}

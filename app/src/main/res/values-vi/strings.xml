@@ -1,0 +1,15 @@
+<resources>
+    <string name="app_name">Xsoft CMMS</string>
+    <string name="nav_dashboard">Tổng quan</string>
+    <string name="nav_operations">Sổ vận hành</string>
+    <string name="nav_equipment">Thiết bị</string>
+    <string name="nav_maintenance">Bảo trì</string>
+    <string name="nav_camera_ai">Camera AI</string>
+    <string name="nav_reports">Báo cáo</string>
+    <string name="ar_guidance_title">AR Hướng dẫn sửa chữa</string>
+    <string name="auth_sign_in_google">Đăng nhập với Google</string>
+    <string name="auth_sign_out">Đăng xuất</string>
+    <string name="cd_control_room_hero">Trung tâm điều hành kỹ thuật Xsoft CMMS</string>
+    <string name="cd_ai_scanner_banner">Hình ảnh màn hình HMI và đồng hồ áp suất</string>
+    <string name="cd_app_emblem">Biểu tượng ứng dụng Xsoft CMMS</string>
+</resources>

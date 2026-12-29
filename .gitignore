@@ -1,0 +1,57 @@
+# Secrets & local environment
+.env
+.env.*
+!.env.example
+local.properties
+/local.properties
+
+# Keystores & signing
+*.jks
+*.keystore
+debug.keystore
+debug.keystore.base64
+
+# Firebase (uncomment if using a private enterprise Firebase project)
+# app/google-services.json
+
+# Build outputs
+build/
+/build
+app/build/
+*.apk
+*.aab
+*.ap_
+*.dex
+/captures
+/dist/
+.externalNativeBuild
+.cxx
+.kotlin
+
+# IDE & Gradle
+.idea/
+.vscode/
+*.iml
+.gradle/
+.gradle
+
+# Firebase emulator logs
+firebase-debug.log
+firestore-debug.log
+ui-debug.log
+*-debug.log
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Test reports
+app/build/reports/
+app/build/test-results/
+test-results/
+playwright-report/
+
+# Legacy / misc
+node_modules/
+__pycache__/
+*.rdb

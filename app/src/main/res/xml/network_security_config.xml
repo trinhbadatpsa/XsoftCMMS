@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<network-security-config>
+    <base-config cleartextTrafficPermitted="false">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+    <!-- Optional: TLS pinning for Firebase endpoints (rotate pins carefully before expiry)
+    <domain-config>
+        <domain includeSubdomains="true">firestore.googleapis.com</domain>
+        <pin-set expiration="2027-12-31">
+            <pin digest="SHA-256">BASE64_PIN_1</pin>
+            <pin digest="SHA-256">BASE64_PIN_2</pin>
+        </pin-set>
+    </domain-config>
+    -->
+</network-security-config>

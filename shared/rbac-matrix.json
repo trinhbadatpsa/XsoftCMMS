@@ -1,0 +1,189 @@
+{
+  "version": "7.2.0",
+  "sourceOfTruth": "shared/rbac-matrix.json",
+  "roles": [
+    "ADMIN",
+    "SUPPORT",
+    "INSURER",
+    "FINANCE",
+    "FRANCHISEE",
+    "PARTNER"
+  ],
+  "modules": [
+    "DASHBOARD",
+    "OPS_OVERVIEW",
+    "DEVICE_HEALTH",
+    "ORDERS",
+    "DISPUTES",
+    "WORKERS",
+    "INSURANCE",
+    "LEDGER",
+    "ANOMALY",
+    "FINOPS",
+    "FRANCHISE",
+    "PARTNER_API",
+    "COMMERCIALIZATION",
+    "AUDIT",
+    "CONFIG",
+    "REVIEWS",
+    "TICKETS",
+    "CUSTOMERS",
+    "FLAGS",
+    "REFERRAL",
+    "SERVICES"
+  ],
+  "roleMeta": {
+    "ADMIN": {
+      "labelVi": "Super Admin",
+      "labelEn": "Super Admin",
+      "scopeSummary": "Toàn quyền hệ thống, cấu hình an ninh, cờ tính năng, quy tắc bất thường và audit bất biến.",
+      "color": "#dc2626"
+    },
+    "SUPPORT": {
+      "labelVi": "Điều phối viên / Helpdesk",
+      "labelEn": "Operations Support",
+      "scopeSummary": "Điều phối Lệnh bảo trì (WO), Ticket sự cố/SLA, sức khỏe thiết bị nhân sự và giám sát vận hành.",
+      "color": "#2563eb"
+    },
+    "INSURER": {
+      "labelVi": "Thẩm định OEM / Bảo hiểm",
+      "labelEn": "Warranty & Insurer",
+      "scopeSummary": "Thẩm định hồ sơ bảo hành/bồi thường thiết bị và tra cứu nhật ký audit liên quan.",
+      "color": "#7c3aed"
+    },
+    "FINANCE": {
+      "labelVi": "Tài chính – Kế toán vật tư",
+      "labelEn": "Finance & Materials",
+      "scopeSummary": "Quản lý sổ cái chi phí vật tư, đối soát quyết toán, FinOps/AI cost và tuân thủ định mức.",
+      "color": "#059669"
+    },
+    "FRANCHISEE": {
+      "labelVi": "Quản lý Nhà máy / Chi nhánh",
+      "labelEn": "Plant / Branch Manager",
+      "scopeSummary": "Điều phối WO tại nhà máy, duyệt kỹ thuật viên KYC và theo dõi chất lượng dịch vụ khu vực.",
+      "color": "#d97706"
+    },
+    "PARTNER": {
+      "labelVi": "Đối tác B2B / IoT API",
+      "labelEn": "B2B / IoT Partner",
+      "scopeSummary": "Quản lý API Key, xoay HMAC Secret, Webhook Sandbox và hàng đợi DLQ cho tích hợp IoT.",
+      "color": "#0891b2"
+    }
+  },
+  "matrix": {
+    "ADMIN": [
+      "DASHBOARD",
+      "OPS_OVERVIEW",
+      "DEVICE_HEALTH",
+      "ORDERS",
+      "DISPUTES",
+      "WORKERS",
+      "INSURANCE",
+      "LEDGER",
+      "ANOMALY",
+      "FINOPS",
+      "FRANCHISE",
+      "PARTNER_API",
+      "COMMERCIALIZATION",
+      "AUDIT",
+      "CONFIG",
+      "REVIEWS",
+      "TICKETS",
+      "CUSTOMERS",
+      "FLAGS",
+      "REFERRAL",
+      "SERVICES"
+    ],
+    "SUPPORT": [
+      "DASHBOARD",
+      "OPS_OVERVIEW",
+      "DEVICE_HEALTH",
+      "ORDERS",
+      "DISPUTES",
+      "WORKERS",
+      "ANOMALY",
+      "AUDIT",
+      "REVIEWS",
+      "TICKETS",
+      "CUSTOMERS",
+      "SERVICES"
+    ],
+    "INSURER": [
+      "DASHBOARD",
+      "ORDERS",
+      "DISPUTES",
+      "INSURANCE",
+      "AUDIT",
+      "TICKETS"
+    ],
+    "FINANCE": [
+      "DASHBOARD",
+      "ORDERS",
+      "LEDGER",
+      "FINOPS",
+      "COMMERCIALIZATION",
+      "AUDIT",
+      "CONFIG",
+      "REFERRAL"
+    ],
+    "FRANCHISEE": [
+      "DASHBOARD",
+      "OPS_OVERVIEW",
+      "ORDERS",
+      "WORKERS",
+      "FRANCHISE",
+      "REVIEWS",
+      "TICKETS",
+      "CUSTOMERS",
+      "SERVICES"
+    ],
+    "PARTNER": [
+      "DASHBOARD",
+      "PARTNER_API",
+      "SERVICES",
+      "AUDIT"
+    ]
+  },
+  "rbacActionRequirements": {
+    "APPROVE_LEAVE": {
+      "roles": ["ADMIN", "FRANCHISEE", "SUPPORT"],
+      "module": "WORKERS",
+      "description": "Phê duyệt nghỉ phép / ca trực kỹ thuật viên"
+    },
+    "ADVANCE_CANDIDATE": {
+      "roles": ["ADMIN", "FRANCHISEE", "SUPPORT"],
+      "module": "WORKERS",
+      "description": "Chuyển bước phê duyệt hồ sơ kỹ thuật viên KYC"
+    },
+    "SIGN_DOCUMENT": {
+      "roles": ["ADMIN", "FRANCHISEE", "FINANCE"],
+      "module": "ORDERS",
+      "description": "Ký xác nhận biên bản nghiệm thu / quyết toán WO"
+    },
+    "APPROVE_INSURANCE": {
+      "roles": ["ADMIN", "INSURER"],
+      "module": "INSURANCE",
+      "description": "Phê duyệt hồ sơ bảo hành OEM / bồi thường thiết bị"
+    },
+    "LEDGER_SIM_IPN": {
+      "roles": ["ADMIN", "FINANCE"],
+      "module": "LEDGER",
+      "description": "Mô phỏng đối soát IPN sổ cái chi phí vật tư"
+    },
+    "RESOLVE_TICKET": {
+      "roles": ["ADMIN", "SUPPORT", "INSURER"],
+      "module": "TICKETS",
+      "description": "Đóng Ticket sự cố / SLA"
+    },
+    "SET_FLAG": {
+      "roles": ["ADMIN"],
+      "module": "FLAGS",
+      "description": "Bật/tắt Feature Flag hệ thống"
+    },
+    "ROTATE_PARTNER_SECRET": {
+      "roles": ["ADMIN", "PARTNER"],
+      "module": "PARTNER_API",
+      "description": "Xoay khóa bí mật HMAC cho tích hợp đối tác IoT"
+    }
+  }
+}

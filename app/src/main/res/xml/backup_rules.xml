@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<full-backup-content>
+    <exclude domain="file" path="xsoft_sync_ops.json" />
+    <exclude domain="file" path="xsoft_offline_queue.json" />
+    <exclude domain="sharedpref" path="firebase_app_check.xml" />
+</full-backup-content>

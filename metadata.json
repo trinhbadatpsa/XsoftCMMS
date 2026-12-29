@@ -1,0 +1,6 @@
+{
+  "name": "Xsoft CMMS",
+  "description": "Technical systems checklist, preventive maintenance, equipment register, AI Vision gauge/HMI scanner, AR guidance, and BM.QT.KT.04.03 report export.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

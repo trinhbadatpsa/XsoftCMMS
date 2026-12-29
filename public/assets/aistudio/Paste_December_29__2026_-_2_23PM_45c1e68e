@@ -1,0 +1,813 @@
+🟥 PROMPT-62 — Khôi phục & đồng bộ toàn bộ VI từ EN (P0)
+text
+CONTEXT
+app/README.md (VI) bị truncate nghiêm trọng: file kết thúc giữa dòng lệnh `keytool` tại **Firebase Console Setup Step 3**. Toàn bộ nội dung từ Step 4 trở đi (khoảng 70% file) KHÔNG tồn tại:
+- Firebase Console Setup steps 4, 5, 6, 6b, 7, 8
+- ProGuard / R8 Notes
+- Architecture & Directory Highlights
+- Directory Structure (đầy đủ với 6 test file mới, ADR-0005, assetlinks, network_security_config, privacy/, AccountDeletionScreen, AnalyticsConsentScreen)
+- Test Suite + Test Breakdown (48 tests / 15 suites)
+- Coverage (14.3% / 52.2%)
+- CI + Dependabot
+- ADR-0001 → 0005 (5 links)
+- Known Limitations (đầy đủ — bao gồm Crashlytics, ANR, Release Minification Rollout)
+- Build & Release Commands
+- Debug vs Release Application IDs
+- Google Play Release
+- Firebase Deployment Checklist
+- Troubleshooting #4–9 (5 lỗi đầu có thể đã có, cần verify)
+- Firebase Project Separation Strategy
+- Release QA Test Matrix
+- Google Play Data Safety Form
+- OWASP MASVS Checklist
+- Dependency License Audit
+- Accessibility (a11y)
+- Performance
+- Analytics & Telemetry
+- Backup/Restore Testing
+- Deep Links (Optional)
+- **Section 5 QA Checklist** (đã bị mất — PROMPT-45 đã yêu cầu khôi phục nhưng chưa làm)
+
+Trong khi đó README.md (EN) đã có đầy đủ ~98% nội dung.
+
+CONSTRAINTS
+- KHÔNG được cắt ngắn hay tóm tắt. Phải đồng bộ **100%** cấu trúc và nội dung từ EN.
+- Giữ văn phong kỹ thuật tiếng Việt như hiện tại.
+- Giữ badges, screenshot tables, và các bảng markdown.
+- Đảm bảo không có markdown nào bị cắt ngang (đặc biệt là code block).
+- Không thêm bớt feature ngoài EN.
+- Không thay đổi con số: 51 main + 1 debug + 16 test + 1 instrumented = 69; 48 tests / 15 suites; 6 Firestore rules tests; coverage 14.3% / 52.2%.
+
+FILES TO UPDATE
+1. `app/README.md` — **viết lại hoàn toàn** khớp 1-1 với README.md (EN):
+   - Fix truncation: đóng code block `keytool` đầy đủ ở Step 3.
+   - Thêm các Step 4, 5, 6, 6b, 7, 8 (dịch từ EN).
+   - Thêm ProGuard / R8 Notes (6 nhóm keep rules — dịch từ EN).
+   - Thêm Architecture & Directory Highlights (dịch từ EN).
+   - Thay cây thư mục đầy đủ (dịch từ EN) — **bắt buộc** có:
+     - `docs/adr/0005-shared-firebase-project-risk.md`
+     - `docs/assetlinks.json.example`
+     - `app/src/main/res/xml/network_security_config.xml`
+     - `app/src/main/java/com/example/data/privacy/AnalyticsConsentStore.kt`
+     - `app/src/main/java/com/example/ui/screens/AccountDeletionScreen.kt`
+     - `app/src/main/java/com/example/ui/screens/AnalyticsConsentScreen.kt`
+     - 16 test file (bao gồm `ReleaseMinificationSmokeTest.kt` là manual checklist)
+   - Thêm Test Suite (48 tests / 15 suites) + Test Breakdown bảng 15 dòng.
+   - Thêm Coverage bảng 6 dòng (data/repository, data/sync, data/ai, data/auth, Data layer 4 pkgs, data/firestore, Overall).
+   - Thêm CI + Dependabot (dịch từ EN).
+   - Thêm 5 ADR links (bao gồm 0005).
+   - Thêm Known Limitations đầy đủ (Crashlytics, ANR, Release Minification Rollout 10 bước).
+   - Thêm Build & Release Commands (dịch từ EN).
+   - Thêm Debug vs Release Application IDs.
+   - Thêm Google Play Release (5 bước).
+   - Thêm Firebase Deployment Checklist (8 items).
+   - Thêm Troubleshooting #4–9 (5 lỗi cuối đã có trong EN).
+   - Thêm Firebase Project Separation Strategy (7 bước + fallback).
+   - Thêm Release QA Test Matrix (4 bảng + sign-off).
+   - Thêm Google Play Data Safety Form (bảng 8 loại + Data Security + Required Implementations).
+   - Thêm OWASP MASVS Checklist (8 nhóm).
+   - Thêm Dependency License Audit (bảng Gradle 13 deps + npm 2 deps + forbidden).
+   - Thêm Accessibility (a11y).
+   - Thêm Performance (Baseline Profile + Startup Metrics + How to Measure).
+   - Thêm Analytics & Telemetry (GDPR/CCPA).
+   - Thêm Backup/Restore Testing.
+   - Thêm Deep Links (Optional).
+   - **Thêm Section 5 QA Checklist** đầy đủ 6 sub-section (Build & Test, 5.1 Coverage Plan, Features, AR Repair, Offline Sync, Docs & Operations).
+
+2. `README.md` (EN) — không đổi (đã đúng).
+
+ACCEPTANCE CRITERIA
+- [ ] `wc -l README.md app/README.md` — VI có số dòng ≈ EN (dung sai ±10%).
+- [ ] `grep -c "###" app/README.md` ≈ `grep -c "###" README.md`.
+- [ ] Không có markdown code block nào bị cắt ngang (`grep -c '```' app/README.md` phải là số chẵn).
+- [ ] `app/README.md` chứa đủ 22 section mới (từ Step 4 đến Section 5).
+- [ ] `grep "51 tệp mã nguồn" app/README.md` khớp EN "51 main Kotlin source files".
+- [ ] `grep "48 unit test" app/README.md` khớp EN "48 unit tests".
+- [ ] `grep "14.3%" app/README.md` khớp EN coverage overall.
+- [ ] `grep "52.2%" app/README.md` khớp EN data layer.
+- [ ] `grep "0005-shared-firebase-project-risk" app/README.md` có link.
+- [ ] `grep "network_security_config" app/README.md` có mention.
+- [ ] `grep "AccountDeletionScreen" app/README.md` có mention.
+- [ ] `grep "AnalyticsConsentScreen" app/README.md` có mention.
+- [ ] `grep "Section 5" app/README.md` có heading.
+- [ ] `grep "Question" app/README.md` — không có leftover "tại thư m" (truncation artifact).
+- [ ] Chạy script diff cấu trúc:
+  ```bash
+  grep -E "^#{1,4} " README.md | sed 's/[A-Za-z0-9]+//g' > /tmp/en-headings
+  grep -E "^#{1,4} " app/README.md | sed 's/[A-Za-z0-9]+//g' > /tmp/vi-headings
+  wc -l /tmp/en-headings /tmp/vi-headings  # phải ≈ nhau
+text
+
+---
+
+### 🟥 PROMPT-63 — Kiểm tra & fix VI truncation artifact (P0)
+
+```text
+CONTEXT
+Trong file `app/README.md` (VI), phần cuối hiện tại là:
+```bash
+  keytool -list -v -keystore debug.keystore \
+    -alias androiddebugkey -storepass android -keypass android
+nhưng không có dòng đóng ``` — code block không được đóng. Nếu PROMPT-62 không chạy, việc fix ngay lập tức cần thiết để markdown không bị lỗi render.
+
+FILES TO UPDATE
+
+app/README.md — tìm đoạn cuối file và:
+
+Đóng code block nếu bị cắt: thêm dòng ``` sau lệnh keytool.
+
+Thêm dòng - Sao chép cả **SHA-1** và **SHA-256**... (nội dung tiếp theo của Step 3) để hoàn thiện Step 3.
+
+(Nếu PROMPT-62 đã chạy thì bước này không cần — verify bằng grep -c '```' app/README.md phải là số chẵn.)
+
+ACCEPTANCE CRITERIA
+
+□ grep -c '```' app/README.md là số chẵn.
+□ Markdown render trên GitHub không bị "unclosed code block" warning.
+□ tail -5 app/README.md không có dòng code chưa đóng.
+text
+
+---
+
+### 🟨 PROMPT-64 — Nâng coverage `data/auth` từ 34.5% → ≥ 40% line + ≥ 30% branch (P1)
+
+```text
+CONTEXT
+Coverage `data/auth` hiện tại: 34.5% line / 10.0% branch — dưới target 40% line. Cần thêm test cho `AuthRepository` và `AuthViewModel` để đạt ngưỡng.
+
+CONSTRAINTS
+- Không thêm dependency ngoài MockK / Turbine / Coroutines Test (đã có).
+- Không xóa/skip test hiện có.
+- Mỗi test phải assert meaningful (không phải smoke).
+
+FILES TO UPDATE / CREATE
+1. `app/src/test/java/com/example/data/auth/AuthRepositoryTest.kt` — thêm:
+   - `signInWithGoogle` throw `ApiException(10)` → Result.failure với message từ `firestoreExceptionToUiMessage`.
+   - `signInWithGoogle` cancel → Result.failure(AuthCancelled).
+   - `currentUser` khi auth null → null.
+   - `authState` phát 3 state (null → user → null) với Turbine.
+   - `deleteAccount` Firestore delete fail → Result.failure, user vẫn tồn tại.
+   - `deleteAccount` auth.delete() throw → Result.failure.
+   - `signOut` khi chưa đăng nhập → không throw.
+   - `signInWithGoogle` trả về user có `uid`, `email`, `displayName` không null.
+
+2. `app/src/test/java/com/example/data/auth/AuthViewModelTest.kt` — thêm:
+   - `signIn` throw → uiState Error với message.
+   - `signOut` → uiState Idle ngay sau khi hoàn tất.
+   - `deleteAccount` success → onResult(true).
+   - `deleteAccount` fail → onResult(false) + uiState Error.
+   - `deleteAccount` khi currentUser null → onResult(false).
+   - `signIn` loading state emit trước Success/Error (Turbine).
+
+3. `app/src/test/java/com/example/data/privacy/AnalyticsConsentStoreTest.kt` (mới):
+   - Default value = false (chưa consent).
+   - `setConsent(true)` → DataStore đọc lại true.
+   - `setConsent(false)` → DataStore đọc lại false.
+   - Concurrent write → last-wins.
+   - ≥ 4 test.
+
+4. `app/src/test/java/com/example/ui/screens/AnalyticsConsentScreenTest.kt` (Robolectric, optional):
+   - Render `AnalyticsConsentScreen` với mock `AnalyticsConsentStore`.
+   - Click "Enable" → `setConsent(true)` gọi 1 lần.
+   - Click "Skip" → `setConsent(false)` gọi 1 lần.
+   - ≥ 2 test.
+
+5. `app/src/test/java/com/example/ui/screens/AccountDeletionScreenTest.kt` (Robolectric):
+   - Render `AccountDeletionScreen` với mock `AuthViewModel`.
+   - Click "Delete account" → `deleteAccount()` gọi 1 lần.
+   - Success → callback `onDone()` gọi.
+   - Failure → Snackbar hiển thị.
+   - ≥ 3 test.
+
+ACCEPTANCE CRITERIA
+- [ ] `data/auth` coverage ≥ 40% line, ≥ 30% branch.
+- [ ] Tổng test mới ≥ 15.
+- [ ] Không có test skip.
+- [ ] `./gradlew :app:testDebugUnitTest` pass.
+- [ ] `./gradlew :app:jacocoTestReport` cập nhật số thực tế.
+- [ ] Cập nhật bảng Coverage trong EN và VI.
+- [ ] Cập nhật Test Breakdown (AuthRepositoryTest 7 → 15+, AuthViewModelTest 3 → 9+).
+🟨 PROMPT-65 — Nâng coverage util từ 15.7% → ≥ 40% (P1)
+text
+CONTEXT
+`util` package coverage 15.7% line — dưới target 40%. Cần test cho `ConnectivityMonitor` và `ImageCompressor`.
+
+FILES TO UPDATE / CREATE
+1. `app/src/test/java/com/example/util/ConnectivityMonitorTest.kt` — thêm:
+   - Initial state offline.
+   - Network callback register/unregister lifecycle.
+   - `awaitOnline()` resolve khi `isOnline` chuyển true (Turbine).
+   - `awaitOnline()` suspend vô hạn nếu không online (dùng `withTimeout` assert timeout).
+   - `isOnline` state flow phát 3 lần khi mất mạng → có mạng → mất mạng.
+   - `transportLabel()` trả `WIFI`, `CELLULAR`, `NONE`.
+   - Xử lý khi system API throws SecurityException → fallback offline.
+   - ≥ 6 test.
+
+2. `app/src/test/java/com/example/util/ImageCompressorTest.kt` (mới):
+   - `compress` với Bitmap 1000×1000 → output < 200KB.
+   - `compress` quality 100 vs 50 → file size khác nhau.
+   - `compress` với ảnh rỗng → return null / empty.
+   - `compress` scale nhỏ hơn max dimension → không upscale.
+   - ≥ 4 test.
+
+ACCEPTANCE CRITERIA
+- [ ] `util` coverage ≥ 40% line.
+- [ ] Tổng test mới ≥ 10.
+- [ ] Cập nhật Test Breakdown (ConnectivityMonitorTest 3 → 9+).
+- [ ] Không có test skip.
+- [ ] `./gradlew :app:jacocoTestReport` cập nhật số.
+🟨 PROMPT-66 — Nâng coverage data/ai branch từ 34.5% → ≥ 40% (P1)
+text
+CONTEXT
+`data/ai` line 49.1% đạt, nhưng branch 34.5% dưới target 40%. Cần thêm test cho các nhánh fallback của `VisionScannerService` và `OfflineVisionDefectClassifier`.
+
+FILES TO UPDATE / CREATE
+1. `app/src/test/java/com/example/data/ai/VisionScannerServiceTest.kt` — thêm:
+   - `scan` khi cả primary và fallback đều fail → throw `VisionException`.
+   - `scan` khi primary fail với `RESOURCE_EXHAUSTED` → fallback được gọi.
+   - `scan` khi primary fail với `DEADLINE_EXCEEDED` → fallback được gọi.
+   - `scan` khi primary fail với `PERMISSION_DENIED` (App Check) → không gọi fallback, throw `AppCheckException`.
+   - `scan` khi offline → không gọi cloud, dùng classifier.
+   - `scan` trả `VisionResult.source` đúng cho 4 case: CLOUD_PRIMARY, CLOUD_FALLBACK, LOCAL, ERROR.
+   - `ThinkingLevel.MINIMAL` được truyền cho fallback.
+   - `ThinkingLevel.LOW` được truyền cho primary.
+   - ≥ 8 test.
+
+2. `app/src/test/java/com/example/data/ai/OfflineVisionDefectClassifierTest.kt` — thêm:
+   - Input rỗng → return `UNKNOWN` defect.
+   - Input có 2 defect → ưu tiên theo confidence.
+   - Cache hit → không tính lại.
+   - Cache miss → tính lại.
+   - Confidence threshold dưới ngưỡng → return null / UNKNOWN.
+   - ≥ 4 test.
+
+ACCEPTANCE CRITERIA
+- [ ] `data/ai` branch coverage ≥ 40%.
+- [ ] `data/ai` line ≥ 55%.
+- [ ] Tổng test mới ≥ 12.
+- [ ] Cập nhật Test Breakdown.
+- [ ] Không có test skip.
+🟨 PROMPT-67 — Compose UI tests cho 5 màn hình chính (P1)
+text
+CONTEXT
+Compose UI screens 0% unit test coverage. Cần test tối thiểu cho 5 màn hình chính bằng `androidx.compose.ui:ui-test-junit4` + Robolectric.
+
+CONSTRAINTS
+- Thêm `testImplementation("androidx.compose.ui:ui-test-junit4:1.7.x")` + `testImplementation("androidx.compose.ui:ui-test-manifest:1.7.x")`.
+- Không cần Espresso; dùng Robolectric + Compose test rule.
+- Chỉ test rendering + interaction cơ bản, không test business logic (đã có unit test).
+
+FILES TO UPDATE / CREATE
+1. `app/build.gradle.kts` — thêm:
+   ```kotlin
+   testOptions {
+     unitTests.isIncludeAndroidResources = true
+   }
+   dependencies {
+     testImplementation("androidx.compose.ui:ui-test-junit4:1.7.5")
+     testImplementation("androidx.compose.ui:ui-test-manifest:1.7.5")
+   }
+app/src/test/java/com/example/ui/screens/DashboardScreenTest.kt:
+
+Render Dashboard với mock CmmsViewModel → 17 systems hiển thị.
+
+Empty state → hiển thị "No systems" hoặc "Đang tải...".
+
+Click 1 system → navigation callback gọi.
+
+≥ 3 test.
+
+app/src/test/java/com/example/ui/screens/OperationsScreenTest.kt:
+
+Render form BM.QT.KT.04.03.
+
+Điền giá trị → click "Lưu" → callback gọi với giá trị đúng.
+
+Anomaly threshold vượt → hiển thị cảnh báo.
+
+SignaturePad canvas → có thể vẽ (test state).
+
+≥ 4 test.
+
+app/src/test/java/com/example/ui/screens/EquipmentScreenTest.kt:
+
+Render list equipment.
+
+Click "Add" → mở dialog.
+
+Click "AR Repair" → navigation callback.
+
+≥ 3 test.
+
+app/src/test/java/com/example/ui/screens/MaintenanceScreenTest.kt:
+
+Render work orders list.
+
+Click "New Work Order" → callback.
+
+Complete button khi COMPLETED → disabled.
+
+≥ 3 test.
+
+app/src/test/java/com/example/ui/screens/CameraAiScreenTest.kt:
+
+Render Camera AI screen (mock VisionScannerService).
+
+Offline state → hiển thị "Offline mode".
+
+Result source LOCAL/CLOUD_PRIMARY/CLOUD_FALLBACK → hiển thị label đúng.
+
+≥ 3 test.
+
+ACCEPTANCE CRITERIA
+
+□ Tổng test mới ≥ 16.
+□ Compose UI coverage ≥ 30% cho 5 screens.
+□ Không có flaky test (chạy 3 lần đều pass).
+□ ./gradlew :app:testDebugUnitTest pass.
+□ Cập nhật Test Breakdown (thêm 5 dòng mới).
+text
+
+---
+
+### 🟨 PROMPT-68 — Đo startup metrics thực tế + baseline profile (P1)
+
+```text
+CONTEXT
+Performance section có placeholder `_measure on device_` chưa điền. `baseline-prof.txt` vẫn placeholder. Cần quy trình đo và baseline profile generation.
+
+CONSTRAINTS
+- Không cần tạo module `:baselineprofile` nếu quá phức tạp; nhưng ít nhất ghi rõ quy trình.
+- Startup metrics đo trên thiết bị thật (không emulator).
+
+FILES TO UPDATE / CREATE
+1. `docs/performance/STARTUP_BENCHMARK.md` — quy trình đo:
+   ```markdown
+   # Startup Benchmark
+
+   ## Prerequisites
+   - Physical device (Pixel 6 or equivalent, Android 14 / API 34).
+   - Debug APK installed (release build cũng cần đo).
+
+   ## Cold Start (3× median)
+   ```bash
+   adb shell am force-stop com.aistudio.xsoftcmms.q7v2nm
+   adb shell am start -W -n com.aistudio.xsoftcmms.q7v2nm/com.example.MainActivity
+Record TotalTime from 3 runs, take median.
+
+Warm Start
+bash
+adb shell am start -W -n com.aistudio.xsoftcmms.q7v2nm/com.example.MainActivity  # app in memory
+Frame Drop
+bash
+adb shell dumpsys gfxinfo com.aistudio.xsoftcmms.q7v2nm framestats | grep "Janky frames"
+Baseline Profile (recommended)
+Add module :baselineprofile (Macrobenchmark):
+
+kotlin
+// settings.gradle.kts
+include(":baselineprofile")
+Generate:
+
+bash
+./gradlew :baselineprofile:pixel6Api34BenchmarkAndroidTest
+Copy app/build/outputs/baseline-prof.txt → app/src/main/baseline-prof.txt.
+
+Rebuild release, verify cold start reduced.
+
+text
+
+2. `README.md` + `app/README.md` — cập nhật Performance section:
+```markdown
+### Startup Metrics (v7.1.0 — measured on Pixel 6, API 34)
+| Metric | Value | Target | Status |
+|---|---|---|---|
+| Cold start | **<fill actual from benchmark>** | < 1.5s | ⏳ |
+| Warm start | **<fill actual>** | < 500ms | ⏳ |
+| Frame drop | **<fill actual>** | < 5% | ⏳ |
+app/src/main/baseline-prof.txt — nếu chưa generate được, ghi rõ trong comment đầu file:
+
+text
+# Placeholder — run ./gradlew :baselineprofile:pixel6Api34BenchmarkAndroidTest to regenerate
+ACCEPTANCE CRITERIA
+
+□ docs/performance/STARTUP_BENCHMARK.md tồn tại.
+□ Bảng startup metrics có số thực tế (không còn _measure on device_).
+□ Có ít nhất 3 số đo thực tế (cold/warm/frame drop).
+□ Baseline profile placeholder comment rõ ràng.
+□ README EN/VI cập nhật số.
+text
+
+---
+
+### 🟨 PROMPT-69 — Play Store release notes template (P2)
+
+```text
+CONTEXT
+Không có Play Store release notes template. Cần cho submission.
+
+FILES TO CREATE
+1. `docs/play/RELEASE_NOTES_v7.1.0.md`:
+   ```markdown
+   # Google Play Release Notes — v7.1.0
+
+   ## Short Description (≤ 80 chars)
+   CMMS with AR repair, AI vision, offline sync — production ready.
+
+   ## Full Description
+   Xsoft CMMS v7.1.0 brings:
+
+   **New in 7.1.0**
+   - AR Repair Guidance with ARCore + CameraX fallback
+   - AI Vision Scanner (Gemini 4-hydrogen + fallback)
+   - Offline Sync Queue (survives process death)
+   - Firebase Crashlytics + Analytics (GDPR/CCPA compliant)
+   - In-app Account Deletion (Play compliant)
+   - Localization: English + Vietnamese
+
+   **Fixed**
+   - Google Sign-In `ApiException: 10` (SHA-1/SHA-256 registration)
+   - AI Vision `PERMISSION_DENIED` (App Check token registration)
+   - Sync queue lost on process death (now persisted to `xsoft_sync_ops.json`)
+
+   **Known Limitations**
+   - ARCore optional (fallback to 2D)
+   - Minimum Android 8.0 (API 26)
+   - isMinifyEnabled = false (safe default)
+
+   ## What's New (Play Console → "What's new" field, ≤ 500 chars)
+v7.1.0 — Hardened release
+• AR Repair Guidance (ARCore + CameraX fallback)
+• AI Vision with failover (gemini-4-hydrogen → gemini-3.5-flash-lite)
+• Offline sync persists across app kill
+• Crashlytics + Analytics (opt-in)
+• Account deletion in-app
+• English + Vietnamese
+• minSdk 26 (Android 8.0+)
+
+text
+
+## Screenshots Required (Play Console)
+| Screen | File | Status |
+|---|---|---|
+| Phone (≥ 320×480) | `docs/screenshots/auth.jpg` | Mockup → replace |
+| Phone | `docs/screenshots/dashboard.jpg` | Mockup → replace |
+| Phone | `docs/screenshots/operations.jpg` | Mockup → replace |
+| Phone | `docs/screenshots/equipment.jpg` | Mockup → replace |
+| Phone | `docs/screenshots/ai-vision.jpg` | Mockup → replace |
+| Phone | `docs/screenshots/ar-repair.jpg` | Mockup → replace |
+
+## Feature Graphic
+- 1024×500 → `docs/play/feature-graphic.png` (TODO)
+README.md + app/README.md — thêm note trong "Google Play Release":
+
+markdown
+- Release notes template: [`docs/play/RELEASE_NOTES_v7.1.0.md`](docs/play/RELEASE_NOTES_v7.1.0.md)
+ACCEPTANCE CRITERIA
+
+□ docs/play/RELEASE_NOTES_v7.1.0.md tồn tại.
+□ Có Short Description ≤ 80 chars.
+□ Có Full Description + What's New ≤ 500 chars.
+□ Bảng screenshots list đủ 6 file.
+□ README EN/VI link tới template.
+text
+
+---
+
+### 🟨 PROMPT-70 — Play Integrity migration ADR (P2)
+
+```text
+CONTEXT
+MASVS-RESILIENCE checklist chưa hoàn tất: vẫn dùng `RecaptchaAppCheckProviderFactory` thay vì Play Integrity. Cần ADR để track.
+
+FILES TO CREATE
+1. `docs/adr/0006-play-integrity-migration.md`:
+   ```markdown
+   # ADR-0006: Migrate App Check from Recaptcha to Play Integrity
+
+   ## Status
+   Proposed (deferred to v7.2.0)
+
+   ## Context
+   - v7.1.0 uses `RecaptchaAppCheckProviderFactory` (AI Studio default).
+   - On Android, Play Integrity is the recommended production provider.
+   - Migration requires release SHA-256 registration + provider swap.
+
+   ## Decision
+   Defer migration to v7.2.0. Continue with Recaptcha for v7.1.0.
+
+   ## Consequences
+   - (+) v7.1.0 ships without migration effort.
+   - (-) Recaptcha provider is deprecated (Google may sunset).
+   - (-) Enterprise security audit may flag this.
+
+   ## Migration plan (v7.2.0)
+   1. Register release SHA-256 in Firebase Console → App Check → Apps → Play Integrity.
+   2. Replace `RecaptchaAppCheckProviderFactory` with `PlayIntegrityAppCheckProviderFactory` in `AppCheckHelper.kt`.
+   3. Remove `R.string.recaptcha_site_key` from `firebase_applet_config.xml`.
+   4. Enable Play Integrity enforcement.
+   5. Run 24h soak test.
+
+   ## Revisit triggers
+   - Google deprecates Recaptcha App Check.
+   - Enterprise customer requires Play Integrity.
+   - Any App Check bypass incident.
+README.md + app/README.md — thêm ADR-0006 vào "Deferred Features & ADRs":
+
+markdown
+- [ADR-0006: Migrate App Check from Recaptcha to Play Integrity](docs/adr/0006-play-integrity-migration.md)
+ACCEPTANCE CRITERIA
+
+□ docs/adr/0006-play-integrity-migration.md tồn tại.
+□ README EN/VI link tới ADR-0006.
+□ MASVS-RESILIENCE có link tới ADR-0006 thay vì unchecked.
+text
+
+---
+
+### 🟨 PROMPT-71 — Root detection + anti-tamper ADR (P2)
+
+```text
+CONTEXT
+MASVS-RESILIENCE chưa hoàn tất: root detection và anti-tamper chưa implement. Cần ADR.
+
+FILES TO CREATE
+1. `docs/adr/0007-resilience-root-tamper.md`:
+   ```markdown
+   # ADR-0007: Resilience — Root Detection and Anti-Tamper
+
+   ## Status
+   Proposed (deferred to v7.2.0)
+
+   ## Context
+   OWASP MASVS-RESILIENCE recommends:
+   - Root detection
+   - Anti-tamper (signature check, integrity check)
+   - Anti-debugging
+   - Anti-hooking
+
+   ## Decision
+   Implement after v7.1.0 launch:
+   - **Root detection**: `com.scottyab:rootbeer:0.1.0` — check on app start, warn user (don't block).
+   - **Anti-tamper**: Compare `BuildConfig` signature hash against Firebase Remote Config expected.
+   - **Play Integrity**: Already via ADR-0006 (App Check).
+
+   ## Consequences
+   - (+) Pass enterprise MASVS audit.
+   - (-) Root detection can false-positive on custom ROM.
+   - (-) Adds dependency weight (~50KB).
+
+   ## Migration plan (v7.2.0)
+   1. Add `rootbeer` dep.
+   2. `RootDetection.check()` in `MainActivity.onCreate`.
+   3. If rooted → show non-blocking warning dialog.
+   4. Log to Crashlytics.
+
+   ## Revisit triggers
+   - Enterprise customer requires root detection.
+   - Security audit finding.
+README.md + app/README.md — thêm ADR-0007 link.
+
+ACCEPTANCE CRITERIA
+
+□ docs/adr/0007-resilience-root-tamper.md tồn tại.
+□ README EN/VI link tới ADR-0007.
+□ MASVS-RESILIENCE link tới ADR-0007.
+text
+
+---
+
+### 🟨 PROMPT-72 — `isMinifyEnabled = true` — attempt & verify (P2)
+
+```text
+CONTEXT
+`isMinifyEnabled = false` là safe default, nhưng Known Limitations có rollout plan 10 bước. Cần thử bật và verify để chuẩn bị cho v7.2.0.
+
+FILES TO UPDATE
+1. `app/build.gradle.kts` — tạm thời tạo build variant:
+   ```kotlin
+   buildTypes {
+     release {
+       isMinifyEnabled = true
+       isShrinkResources = true
+       proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+     }
+   }
+Build: ./gradlew :app:assembleRelease → record APK size.
+
+So sánh: APK size trước/sau minify.
+
+Test trên thiết bị: Google Sign-In, AI Vision, AR Repair, Offline Sync.
+
+Nếu crash → thêm -keep rules, rebuild.
+
+Ghi lại kết quả vào docs/performance/MINIFY_VERIFICATION.md.
+
+Nếu pass: giữ isMinifyEnabled = true và cập nhật Known Limitations.
+
+Nếu fail: revert về false, ghi lại lý do trong Known Limitations.
+
+FILES TO CREATE
+
+docs/performance/MINIFY_VERIFICATION.md:
+
+markdown
+# R8 / Minify Verification
+
+## APK Size
+| Build | APK size | AAB size |
+|---|---|---|
+| isMinifyEnabled = false (v7.1.0) | _measure_ MB | _measure_ MB |
+| isMinifyEnabled = true (test) | _measure_ MB | _measure_ MB |
+
+## Test Results
+| Feature | Result | Notes |
+|---|---|---|
+| Google Sign-In | ⏳ | |
+| AI Vision | ⏳ | |
+| AR Repair | ⏳ | |
+| Offline Sync | ⏳ | |
+| Crashlytics | ⏳ | |
+
+## Decision
+- [ ] Enable `isMinifyEnabled = true` for v7.2.0
+- [ ] Keep `false` with reason: ______
+ACCEPTANCE CRITERIA
+
+□ docs/performance/MINIFY_VERIFICATION.md tồn tại với số liệu thực tế.
+□ APK size trước/sau được ghi rõ.
+□ 5 feature test được thực hiện và ghi kết quả.
+□ Quyết định enable/disable được ghi rõ.
+□ Nếu enable: isMinifyEnabled = true trong build.gradle.kts + Known Limitations cập nhật.
+text
+
+---
+
+### 🟩 PROMPT-73 — PR/Issue template VI (P2)
+
+```text
+CONTEXT
+`.github/PULL_REQUEST_TEMPLATE.md` và `ISSUE_TEMPLATE/` chỉ có bản EN. VI dev không có template tiếng Việt.
+
+FILES TO CREATE
+1. `.github/PULL_REQUEST_TEMPLATE.vi.md`:
+   ```markdown
+   ## Tóm tắt
+   <!-- 1-3 câu mô tả thay đổi và lý do -->
+
+   ## Loại
+   - [ ] feat
+   - [ ] fix
+   - [ ] docs
+   - [ ] test
+   - [ ] refactor
+   - [ ] chore
+
+   ## Checklist
+   - [ ] `./gradlew :app:testDebugUnitTest` pass
+   - [ ] `./gradlew :app:assembleDebug` pass
+   - [ ] `npm run test:rules` pass (nếu sửa rules)
+   - [ ] `CHANGELOG.md` đã cập nhật
+   - [ ] README EN + VI đã đồng bộ (nếu đổi feature)
+   - [ ] Screenshots đã cập nhật (nếu đổi UI)
+
+   ## Screenshots (nếu UI)
+   <!-- before/after -->
+.github/ISSUE_TEMPLATE/bug_report.vi.md — bản dịch.
+
+ACCEPTANCE CRITERIA
+
+□ PULL_REQUEST_TEMPLATE.vi.md tồn tại.
+□ Tạo PR mới → GitHub cho chọn EN/VI template (nếu config).
+□ bug_report.vi.md tồn tại.
+text
+
+---
+
+### 🟩 PROMPT-74 — Verify `network_security_config.xml` apply đúng (P2)
+
+```text
+CONTEXT
+`network_security_config.xml` đã tồn tại nhưng chưa verify nó thực sự được Android apply.
+
+FILES TO UPDATE / CREATE
+1. `app/src/main/AndroidManifest.xml` — verify có:
+   ```xml
+   <application
+       android:networkSecurityConfig="@xml/network_security_config"
+       ...>
+Tạo test app/src/test/java/com/example/core/NetworkSecurityConfigTest.kt:
+
+kotlin
+@RunWith(RobolectricTestRunner::class)
+class NetworkSecurityConfigTest {
+    @Test
+    fun cleartextTrafficPermitted_isFalse() {
+        // Parse network_security_config.xml via resources
+        val parser = ApplicationProvider.getApplicationContext<Context>()
+            .resources.getXml(R.xml.network_security_config)
+        // Verify base-config has cleartextTrafficPermitted="false"
+        // (parser traversal)
+    }
+}
+README.md + app/README.md — thêm note trong Known Limitations:
+
+markdown
+- **Network Security**: `network_security_config.xml` enforces `cleartextTrafficPermitted="false"`. Verified via unit test. TLS pinning is commented out (optional, see OWASP MASVS).
+ACCEPTANCE CRITERIA
+
+□ AndroidManifest.xml có android:networkSecurityConfig.
+□ Test NetworkSecurityConfigTest pass.
+□ ./gradlew :app:assembleRelease không warning về network config.
+□ README EN/VI có note.
+text
+
+---
+
+### 🟩 PROMPT-75 — Screenshots refresh checklist + VI captions (P2)
+
+```text
+CONTEXT
+Screenshots vẫn mockup. Cần checklist refresh + caption VI.
+
+FILES TO UPDATE
+1. `README.md` + `app/README.md` — thêm vào "Capturing Real Screenshots":
+   ```markdown
+   ### Refresh Checklist (after QA)
+   - [ ] `auth.jpg` — Auth (Google Sign-In) — capture on API 34 device
+   - [ ] `dashboard.jpg` — Dashboard + Sync Badge
+   - [ ] `operations.jpg` — Operations Logbook (BM.QT.KT.04.03)
+   - [ ] `equipment.jpg` — Equipment Register + AR button
+   - [ ] `ai-vision.jpg` — AI Vision Scanner (CLOUD_PRIMARY)
+   - [ ] `ar-repair.jpg` — AR Repair Guidance
+   - [ ] Update `Status` column to `Live (YYYY-MM-DD)`.
+   - [ ] Delete old mockups from git history if needed.
+app/README.md — thêm caption VI cho 6 ảnh (hiện chỉ có EN):
+
+Auth: "Đăng nhập bằng Google qua Credential Manager"
+
+Dashboard: "Dashboard 17 hệ thống + Sync Badge ở header"
+
+Operations: "Sổ vận hành BM.QT.KT.04.03 + chữ ký canvas"
+
+Equipment: "Danh mục thiết bị + nút AR Repair"
+
+AI Vision: "Camera AI đọc HMI/đồng hồ"
+
+AR Repair: "AR overlay neo theo RepairStep"
+
+ACCEPTANCE CRITERIA
+
+□ Refresh checklist trong EN/VI.
+□ VI có caption cho 6 ảnh.
+□ Status column có thể update sau QA.
+text
+
+---
+
+## 4. Checklist nghiệm thu sau khi chạy bộ prompt v7.1.0 (Phase 6)
+
+- [ ] `app/README.md` (VI) không còn truncated; đầy đủ 22 section mới.
+- [ ] `grep -c '```' app/README.md` là số chẵn.
+- [ ] `data/auth` coverage ≥ 40% line / ≥ 30% branch.
+- [ ] `util` coverage ≥ 40% line.
+- [ ] `data/ai` branch coverage ≥ 40%.
+- [ ] Compose UI coverage ≥ 30% cho 5 screens chính.
+- [ ] Tổng test ≥ 60 (từ 48).
+- [ ] Startup metrics có số thực tế (không còn placeholder).
+- [ ] Baseline profile comment rõ ràng.
+- [ ] Play Store release notes template tồn tại.
+- [ ] ADR-0006 + ADR-0007 tồn tại và link.
+- [ ] `MINIFY_VERIFICATION.md` có số liệu thực tế.
+- [ ] PR/Issue template VI tồn tại.
+- [ ] `NetworkSecurityConfigTest` pass.
+- [ ] Screenshots refresh checklist + VI captions.
+- [ ] `diff` cấu trúc EN ↔ VI khớp.
+
+---
+
+## 5. Tóm tắt ưu tiên
+
+| Ưu tiên | Prompt | Lý do |
+|---|---|---|
+| **P0** | PROMPT-62 | VI truncated — **mất ~70% nội dung** (từ Step 4 trở đi). Cực kỳ nghiêm trọng vì user yêu cầu "đồng bộ đầy đủ VI" |
+| **P0** | PROMPT-63 | Code block bị cắt ngang — markdown render fail |
+| **P1** | PROMPT-64 | `data/auth` 34.5% / 10% branch — dưới target 40% |
+| **P1** | PROMPT-65 | `util` 15.7% — dưới target 40% |
+| **P1** | PROMPT-66 | `data/ai` branch 34.5% — dưới target 40% |
+| **P1** | PROMPT-67 | Compose UI 0% — 5 màn hình chính không test |
+| **P1** | PROMPT-68 | Startup metrics placeholder + baseline profile |
+| **P2** | PROMPT-69 | Play Store release notes template |
+| **P2** | PROMPT-70 | Play Integrity migration ADR |
+| **P2** | PROMPT-71 | Root detection + anti-tamper ADR |
+| **P2** | PROMPT-72 | `isMinifyEnabled = true` attempt & verify |
+| **P2** | PROMPT-73 | PR/Issue template VI |
+| **P2** | PROMPT-74 | Verify network_security_config apply |
+| **P2** | PROMPT-75 | Screenshots refresh + VI captions |
+
+**Kết luận cuối:** Phase v7.1.0 đã đóng **17/17 prompt (45–61) trong EN** (~98% complete) và đạt ~95% mục tiêu về code/tests/coverage/security docs. Tuy nhiên **VI bị truncate nghiêm trọng** (chỉ còn ~30% file — dừng ở Firebase Console Setup Step 3), đây là **P0 regression** cần fix ngay trước khi ship. Chạy đủ **14 prompt (62–75)**:
+- **P0 (2)**: 62, 63 → khôi phục VI + fix markdown.
+- **P1 (6)**: 64, 65, 66, 67, 68 → coverage + Compose UI tests + startup metrics.
+- **P2 (6)**: 69, 70, 71, 72, 73, 74, 75 → release notes, ADRs, minify verify, VI templates, network config verify, screenshots.
+
+Sau khi hoàn tất: **EN ↔ VI khớp 100%**, coverage tăng từ 14.3% → ~20% overall / ~55% data layer, sẵn sàng ship Play Store v7.2.0.

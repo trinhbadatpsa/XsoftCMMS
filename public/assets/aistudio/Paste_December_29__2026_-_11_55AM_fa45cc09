@@ -1,0 +1,856 @@
+🟥 PROMPT-32 — Kiểm tra & chốt phiên bản Gradle / AGP / Kotlin / BOM (P0)
+text
+CONTEXT
+README EN và VI nêu:
+- Gradle Wrapper: 9.3.1
+- AGP: 9.1.1
+- Kotlin: 2.4.21
+- Compose BOM: 2024.09.00
+- Firebase BOM: 35.1.0
+
+Các version này KHÔNG tồn tại ở thời điểm hiện tại (Gradle 9.x chưa release, AGP 9.x chưa release, Kotlin 2.4.x chưa có, Firebase BOM 35.x chưa có). Nếu giá trị trong tài liệu đúng là đang có trong gradle files thì project sẽ không build được. Nếu đây là AI hallucination, cần sửa về giá trị thực tế.
+
+CONSTRAINTS
+- KHÔNG tự ý đổi `gradle/wrapper/gradle-wrapper.properties` hay `gradle/libs.versions.toml` — chỉ đọc giá trị thực tế.
+- Nếu giá trị trong repo là thật và hợp lệ (có thể dự án dùng preview/canary), ghi rõ trong README kèm link release note.
+- Nếu giá trị trong repo khác README, ưu tiên giá trị trong repo.
+
+FILES TO READ (không sửa)
+1. `gradle/wrapper/gradle-wrapper.properties` — đọc `distributionUrl` → trích version.
+2. `gradle/libs.versions.toml` — đọc `agp`, `kotlin`, `compose-bom`, `firebase-bom`, `secrets-gradle-plugin` (nếu có).
+3. `build.gradle.kts` (root) — đọc `plugins { id("com.android.application") version "X.Y.Z" }`.
+4. `app/build.gradle.kts` — đọc `buildFeatures { buildConfig = true/false }`.
+
+FILES TO UPDATE
+1. `README.md` — cập nhật Requirements block khớp giá trị thực tế từ repo:
+   - Nếu repo dùng version có thật: giữ nguyên, thêm link release note.
+   - Nếu repo dùng version preview/canary: ghi rõ "(preview/canary, see release notes)".
+   - Nếu README sai so với repo: sửa README theo repo.
+2. `app/README.md` — đồng bộ giá trị như EN.
+3. Nếu `buildFeatures.buildConfig` đang `false` → ghi chú trong README rằng cần `true` cho `BuildConfig.DEBUG` + `VERSION_CODE`.
+
+ACCEPTANCE CRITERIA
+- [ ] `./gradlew --version` chạy được (không fail "Unsupported class file" / "Could not resolve").
+- [ ] Version trong README EN khớp `gradle/wrapper/gradle-wrapper.properties` + `libs.versions.toml`.
+- [ ] Version trong README VI khớp EN.
+- [ ] Có ghi chú giải thích nếu dùng preview/canary.
+- [ ] Có ghi chú `buildFeatures.buildConfig = true` nếu cần.
+🟥 PROMPT-33 — Bổ sung firebase_applet_config.xml + package.json vào cây thư mục (P0)
+text
+CONTEXT
+README EN và VI tham chiếu:
+- `app/src/main/res/values/firebase_applet_config.xml` (chứa `R.string.firestore_database_id` + `R.string.recaptcha_site_key`)
+- `package.json` ở root (cần cho `firestore.test.js` với `@firebase/rules-unit-testing`)
+
+Nhưng cả hai KHÔNG xuất hiện trong cây thư mục của README EN/VI. Dev không tìm được file.
+
+FILES TO UPDATE
+1. `README.md` — thêm vào Directory Structure dưới `res/`:
+   ```text
+   │   └── res/
+   │       └── values/
+   │           ├── firebase_applet_config.xml    # R.string.firestore_database_id, R.string.recaptcha_site_key
+   │           ├── strings.xml
+   │           └── themes.xml
+và dưới root (cạnh firestore.test.js):
+
+text
+├── package.json                    # node deps for firestore.test.js (@firebase/rules-unit-testing)
+├── package-lock.json               # (nếu có)
+app/README.md — bản dịch tương ứng.
+
+Verify các file sau tồn tại thực tế (nếu không, tạo):
+
+app/src/main/res/values/firebase_applet_config.xml:
+
+xml
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="firestore_database_id" translatable="false">ai-studio-android-xsoftcmm-bbebf201-ecd9-486e-bf12-aff1da4f5c5d</string>
+    <string name="recaptcha_site_key" translatable="false">YOUR_RECAPTCHA_SITE_KEY</string>
+</resources>
+package.json root:
+
+json
+{
+  "name": "xsoft-cmms-rules-tests",
+  "private": true,
+  "version": "7.1.0",
+  "scripts": {
+    "test:rules": "firebase emulators:exec --only firestore --project demo-no-project \"FIRESTORE_EMULATOR_HOST=127.0.0.1:8085 node --test firestore.test.js\""
+  },
+  "devDependencies": {
+    "@firebase/rules-unit-testing": "^3.0.4",
+    "firebase-admin": "^12.6.0"
+  }
+}
+README.md — thêm 1 dòng trong Firebase Console Setup step 5:
+
+markdown
+> The named database ID is read from `R.string.firestore_database_id` in `app/src/main/res/values/firebase_applet_config.xml`. Update both `AppModule.kt` and this string resource when changing projects.
+ACCEPTANCE CRITERIA
+
+□ Cây thư mục EN + VI có firebase_applet_config.xml và package.json.
+□ app/src/main/res/values/firebase_applet_config.xml tồn tại, có 2 string resources.
+□ package.json root tồn tại, có @firebase/rules-unit-testing + firebase-admin.
+□ npm install chạy được ở root.
+□ npm run test:rules chạy được (giả sử emulator đã start).
+□ README EN/VI có note giải thích firestore_database_id lấy từ đâu.
+text
+
+---
+
+### 🟥 PROMPT-34 — `applicationIdSuffix` cho debug + `buildConfigField` (P1)
+
+```text
+CONTEXT
+Hiện debug và release build dùng chung `applicationId = com.aistudio.xsoftcmms.q7v2nm` → không cài song song được. Ngoài ra `VERSION_CODE` env var nên chốt trong `buildConfigField`.
+
+FILES TO UPDATE
+1. `app/build.gradle.kts`:
+   ```kotlin
+   android {
+     defaultConfig {
+       applicationId = "com.aistudio.xsoftcmms.q7v2nm"
+       versionName = "7.1.0"
+       versionCode = System.getenv("VERSION_CODE")?.toIntOrNull() ?: 1
+     }
+     buildTypes {
+       debug {
+         applicationIdSuffix = ".debug"
+         versionNameSuffix = "-debug"
+         isDebuggable = true
+         buildConfigField("boolean", "IS_DEBUG", "true")
+       }
+       release {
+         isMinifyEnabled = true
+         isShrinkResources = true
+         buildConfigField("boolean", "IS_DEBUG", "false")
+         signingConfig = signingConfigs.getByName("release")
+         proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+       }
+     }
+     buildFeatures {
+       buildConfig = true   // REQUIRED for BuildConfig.DEBUG/IS_DEBUG
+     }
+   }
+README.md — thêm vào "Build & Release Commands":
+
+markdown
+### Debug vs Release Application IDs
+- **Debug**: `com.aistudio.xsoftcmms.q7v2nm.debug` (cài song song với release)
+- **Release**: `com.aistudio.xsoftcmms.q7v2nm`
+
+Both can be installed on the same device. To uninstall debug: `adb uninstall com.aistudio.xsoftcmms.q7v2nm.debug`.
+app/README.md — bản dịch tương ứng.
+
+Update Troubleshooting #5 (INSTALL_FAILED_UPDATE_INCOMPATIBLE) để phân biệt debug vs release suffix.
+
+ACCEPTANCE CRITERIA
+
+□ ./gradlew :app:assembleDebug sinh APK có applicationId com.aistudio.xsoftcmms.q7v2nm.debug.
+□ Cài debug + release song song trên cùng máy không lỗi.
+□ BuildConfig.IS_DEBUG truy cập được từ Kotlin code.
+□ BuildConfig.DEBUG tự động true cho debug, false cho release.
+□ README EN/VI giải thích rõ suffix.
+text
+
+---
+
+### 🟨 PROMPT-35 — Backup rules + data extraction rules (P1)
+
+```text
+CONTEXT
+Android 12+ (API 31+) yêu cầu `android:dataExtractionRules` (thay thế `fullBackupContent`). Không khai báo → backup có thể leak App Check token hoặc `xsoft_sync_ops.json` (nếu chứa dữ liệu nhạy cảm).
+
+FILES TO CREATE
+1. `app/src/main/res/xml/backup_rules.xml` (Android 11-):
+   ```xml
+   <?xml version="1.0" encoding="utf-8"?>
+   <full-backup-content>
+       <exclude domain="file" path="xsoft_sync_ops.json" />
+       <exclude domain="sharedpref" path="firebase_app_check.xml" />
+   </full-backup-content>
+app/src/main/res/xml/data_extraction_rules.xml (Android 12+):
+
+xml
+<?xml version="1.0" encoding="utf-8"?>
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude domain="file" path="xsoft_sync_ops.json" />
+        <exclude domain="sharedpref" path="firebase_app_check.xml" />
+    </cloud-backup>
+    <device-transfer>
+        <exclude domain="file" path="xsoft_sync_ops.json" />
+        <exclude domain="sharedpref" path="firebase_app_check.xml" />
+    </device-transfer>
+</data-extraction-rules>
+FILES TO UPDATE
+
+app/src/main/AndroidManifest.xml — thêm vào <application>:
+
+xml
+<application
+    android:allowBackup="false"
+    android:fullBackupContent="@xml/backup_rules"
+    android:dataExtractionRules="@xml/data_extraction_rules"
+    ...>
+(hoặc allowBackup="true" nếu muốn backup an toàn với các exclusion trên)
+
+README.md + app/README.md — thêm note trong Known Limitations:
+
+markdown
+- **Backup Rules**: `xsoft_sync_ops.json` and the Firebase App Check token are excluded from Android Auto Backup (`backup_rules.xml` + `data_extraction_rules.xml`) so queued ops don't leak across devices.
+ACCEPTANCE CRITERIA
+
+□ app/src/main/res/xml/backup_rules.xml và data_extraction_rules.xml tồn tại.
+□ AndroidManifest.xml khai báo cả 2 attribute.
+□ adb backup (Android 11-) không chứa xsoft_sync_ops.json.
+□ Android 12+ không show warning về missing dataExtractionRules.
+□ README EN/VI có note.
+text
+
+---
+
+### 🟨 PROMPT-36 — `baseline-prof.txt` cho startup performance (P1)
+
+```text
+CONTEXT
+App có nhiều Compose screen + Firebase init. Không có Baseline Profile → cold startup bị chậm, Play Vitals có thể báo warning.
+
+FILES TO CREATE / UPDATE
+1. `app/src/main/baseline-prof.txt` — tạo file rỗng ban đầu (dùng `androidx.profileinstaller`).
+2. `app/build.gradle.kts` — thêm:
+   ```kotlin
+   dependencies {
+     implementation("androidx.profileinstaller:profileinstaller:1.4.0")
+   }
+Tạo module :baselineprofile (tùy chọn — nếu chưa muốn tạo, dùng manual):
+
+baselineprofile/build.gradle.kts với com.android.test + Macrobenchmark.
+
+baselineprofile/src/main/java/.../BaselineProfileGenerator.kt — startup + scroll Dashboard.
+
+app/build.gradle.kts — baselineProfile { saveInSrc = true }.
+
+README.md — thêm vào "Build & Release Commands":
+
+markdown
+# Generate baseline profile (requires Android 13+ device/emulator)
+./gradlew :baselineprofile:pixel6Api34BenchmarkAndroidTest
+app/README.md — bản dịch tương ứng.
+
+FILES TO UPDATE (nếu chưa muốn tạo module baselineprofile)
+
+README.md + app/README.md — thêm note trong Known Limitations:
+
+markdown
+- **Baseline Profile**: Not generated yet. Add `androidx.profileinstaller` + Macrobenchmark module to improve cold startup. See [Baseline Profiles guide](https://developer.android.com/topic/performance/baselineprofiles/overview).
+ACCEPTANCE CRITERIA (nếu tạo module)
+
+□ ./gradlew :baselineprofile:pixel6Api34BenchmarkAndroidTest chạy thành công.
+□ app/src/main/baseline-prof.txt được sinh tự động, > 0 bytes.
+□ Startup benchmark báo cải thiện (nếu có benchmark trước).
+ACCEPTANCE CRITERIA (nếu chỉ ghi chú)
+
+□ README EN/VI có note giải thích.
+□ Không có crash sau khi thêm profileinstaller.
+text
+
+---
+
+### 🟨 PROMPT-37 — Chiến lược i18n + per-app locale (Android 13+) (P1)
+
+```text
+CONTEXT
+App hiện chỉ có tiếng Việt (một số string) + tiếng Anh trong tài liệu. Chưa có chiến lược i18n.
+
+FILES TO CREATE / UPDATE
+1. `app/src/main/res/xml/locales_config.xml`:
+   ```xml
+   <?xml version="1.0" encoding="utf-8"?>
+   <locale-config xmlns:android="http://schemas.android.com/apk/res/android">
+       <locale android:name="en" />
+       <locale android:name="vi" />
+   </locale-config>
+app/src/main/AndroidManifest.xml — thêm vào <application>:
+
+xml
+android:localeConfig="@xml/locales_config"
+app/src/main/res/values/strings.xml — default English strings (đặt tên resource chuẩn).
+
+app/src/main/res/values-vi/strings.xml — Vietnamese translations (nếu chưa có).
+
+app/build.gradle.kts — thêm vào androidResources:
+
+kotlin
+androidResources {
+  generateLocaleConfig = true
+}
+(nếu dùng AGP 8.1+ — tự động sinh localeConfig)
+
+README.md + app/README.md — thêm section "Localization":
+
+markdown
+### Localization
+- Default locale: English (`values/strings.xml`).
+- Vietnamese: `values-vi/strings.xml`.
+- Per-app language (Android 13+): user can override in **Settings → Apps → Xsoft CMMS → Language**.
+- Add a new locale: create `values-<code>/strings.xml` and add to `res/xml/locales_config.xml`.
+ACCEPTANCE CRITERIA
+
+□ Android 13+ device hiển thị mục "Language" trong app settings.
+□ Chuyển ngôn ngữ không cần đóng app.
+□ values-vi/strings.xml có ít nhất các string chính (Auth, Dashboard, Operations, Equipment, Maintenance, AI, AR, Sync).
+□ Không có "MissingTranslation" warning (hoặc có translatable="false" cho các key không dịch).
+□ README EN/VI có section Localization.
+text
+
+---
+
+### 🟨 PROMPT-38 — `.github/workflows/android.yml` YAML đầy đủ (P1)
+
+```text
+CONTEXT
+README mô tả CI chạy: 21 unit test, debug APK, 6 Firestore rules test. Nhưng YAML không được show để verify. Cần file YAML thực tế.
+
+FILES TO CREATE / UPDATE
+1. `.github/workflows/android.yml`:
+   ```yaml
+   name: Android CI
+
+   on:
+     push:
+       branches: [main, develop]
+     pull_request:
+       branches: [main, develop]
+
+   jobs:
+     unit-tests:
+       name: Unit Tests (JVM + Robolectric)
+       runs-on: ubuntu-latest
+       steps:
+         - uses: actions/checkout@v4
+
+         - name: Set up JDK 17
+           uses: actions/setup-java@v4
+           with:
+             distribution: temurin
+             java-version: '17'
+
+         - name: Setup Android SDK
+           uses: android-actions/setup-android@v3
+
+         - name: Cache Gradle
+           uses: actions/cache@v4
+           with:
+             path: |
+               ~/.gradle/caches
+               ~/.gradle/wrapper
+             key: gradle-${{ hashFiles('**/*.gradle*', '**/gradle-wrapper.properties', 'gradle/libs.versions.toml') }}
+             restore-keys: gradle-
+
+         - name: Run unit tests
+           run: ./gradlew :app:testDebugUnitTest --stacktrace
+
+         - name: Upload test reports
+           if: always()
+           uses: actions/upload-artifact@v4
+           with:
+             name: test-reports
+             path: app/build/reports/tests/testDebugUnitTest/
+
+     debug-apk:
+       name: Debug APK Build
+       runs-on: ubuntu-latest
+       needs: unit-tests
+       steps:
+         - uses: actions/checkout@v4
+         - uses: actions/setup-java@v4
+           with: { distribution: temurin, java-version: '17' }
+         - uses: android-actions/setup-android@v3
+         - name: Build debug APK
+           run: ./gradlew :app:assembleDebug --stacktrace
+         - uses: actions/upload-artifact@v4
+           with:
+             name: app-debug
+             path: app/build/outputs/apk/debug/app-debug.apk
+
+     firestore-rules:
+       name: Firestore Rules Tests
+       runs-on: ubuntu-latest
+       steps:
+         - uses: actions/checkout@v4
+         - uses: actions/setup-node@v4
+           with:
+             node-version: '20'
+         - name: Install Firebase CLI
+           run: npm install -g firebase-tools
+         - name: Install test dependencies
+           run: npm ci || npm install
+         - name: Run Firestore rules tests
+           run: |
+             firebase emulators:exec --only firestore \
+               --project demo-no-project \
+               "FIRESTORE_EMULATOR_HOST=127.0.0.1:8085 node --test firestore.test.js"
+README.md — cập nhật mục "CI (GitHub Actions)" thêm link tới file:
+
+markdown
+## CI (GitHub Actions)
+Workflow: [`.github/workflows/android.yml`](.github/workflows/android.yml)
+Runs on every push/PR to `main` or `develop`:
+- Job `unit-tests`: 21 JVM/Robolectric tests + report artifact
+- Job `debug-apk`: `:app:assembleDebug` + APK artifact
+- Job `firestore-rules`: 6 emulator tests via `firestore.test.js`
+app/README.md — bản dịch tương ứng.
+
+ACCEPTANCE CRITERIA
+
+□ YAML valid (qua yamllint hoặc act).
+□ Job unit-tests pass trên push mới.
+□ Job firestore-rules pass trên push mới.
+□ Artifact app-debug download được.
+□ README EN/VI link tới YAML.
+text
+
+---
+
+### 🟨 PROMPT-39 — LICENSE + CHANGELOG + CONTRIBUTING (P1)
+
+```text
+CONTEXT
+Không có LICENSE (legal ambiguity), CHANGELOG.md (không trace 7.0.0 → 7.1.0), CONTRIBUTING.md (onboard dev).
+
+FILES TO CREATE
+1. `LICENSE` — chọn 1 trong 2:
+   - **Enterprise / proprietary** (khuyến nghị cho AI Studio output):
+     ```text
+     Copyright (c) 2024-2025 Xsoft CMMS
+     All rights reserved. Unauthorized copying, modification, distribution, or use of this software, via any medium, is strictly prohibited.
+MIT (nếu muốn open-source):
+
+text
+MIT License
+Copyright (c) 2024-2025 Xsoft CMMS
+... (nội dung chuẩn MIT)
+CHANGELOG.md — theo định dạng Keep a Changelog:
+
+markdown
+# Changelog
+
+All notable changes to Xsoft CMMS Android are documented in this file.
+Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
+Versioning: [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
+
+## [7.1.0] - 2024-XX-XX
+### Added
+- AR Repair Guidance with ARCore + CameraX fallback
+- AuthRepository + AuthViewModel (Credential Manager Google Sign-In)
+- Firestore custom named DB + zero-trust rules + composite indexes
+- AI Vision failover (`gemini-4-hydrogen` → `gemini-3.5-flash-lite`)
+- Offline sync persistence (`context.filesDir/xsoft_sync_ops.json`) + conflict resolver
+- CI workflow, ADRs, Firebase Console Setup guide, Test Breakdown
+- Baseline profile, i18n, backup/data-extraction rules
+### Changed
+- minSdk 24 → 26 (Android 8.0+)
+- 31 Kotlin files → 48 main + 1 debug + 10 test = 60 total
+- Hilt/KSP removed → Manual DI (`AppModule`)
+- `FirestoreRulesValidator` moved to `src/debug/`
+### Fixed
+- Google Sign-In `ApiException: 10` (SHA-1/SHA-256 registration)
+- AI Vision `PERMISSION_DENIED` (App Check token registration)
+- Offline queue survives process death mid-drain
+
+## [7.0.0] - 2024-XX-XX
+### Added
+- Initial ported feature set from web/backend v7.0.0
+- Google Sign-In, Dashboard, Operations Logbook, Equipment, Maintenance, AI Vision, Reports
+### Removed
+- NestJS/PostgreSQL/Redis/PgBouncer/Mosquitto/Next.js stack (replaced by Firebase)
+CONTRIBUTING.md:
+
+markdown
+# Contributing to Xsoft CMMS
+
+## Development Setup
+See [README.md](README.md#requirements--secrets) and [Firebase Console Setup](README.md#firebase-console-setup-one-time-per-project).
+
+## Branching
+- `main`: production-ready
+- `develop`: integration
+- `feature/<name>`: new feature
+- `fix/<name>`: bug fix
+
+## Commit Convention
+[Conventional Commits](https://www.conventionalcommits.org/):
+- `feat:`, `fix:`, `docs:`, `test:`, `refactor:`, `chore:`
+
+## PR Checklist
+- [ ] `./gradlew :app:testDebugUnitTest` pass
+- [ ] `./gradlew :app:assembleDebug` pass
+- [ ] `firestore.test.js` pass (if rules changed)
+- [ ] `CHANGELOG.md` updated
+- [ ] Screenshots updated (if UI changed)
+- [ ] README EN/VI synced (if feature changed)
+
+## Code Style
+- Kotlin: follow [Android Kotlin Style Guide](https://developer.android.com/kotlin/style-guide)
+- Compose: prefer stateless composables + hoisted state
+- No Hilt/KSP — use Manual DI via `AppModule`
+README.md — thêm badges ở đầu:
+
+markdown
+[![Android CI](https://github.com/<org>/<repo>/actions/workflows/android.yml/badge.svg)](https://github.com/<org>/<repo>/actions/workflows/android.yml)
+[![Version](https://img.shields.io/badge/version-7.1.0-blue.svg)](CHANGELOG.md)
+[![License](https://img.shields.io/badge/license-Proprietary-red.svg)](LICENSE)
+app/README.md — thêm link LICENSE + CHANGELOG + CONTRIBUTING.
+
+ACCEPTANCE CRITERIA
+
+□ LICENSE tồn tại ở root, đúng loại đã chọn.
+□ CHANGELOG.md có 2 mục: [7.1.0] và [7.0.0], đủ Added/Changed/Fixed/Removed.
+□ CONTRIBUTING.md có 5 section.
+□ README có badges ở đầu.
+□ Cả EN/VI đều link tới LICENSE + CHANGELOG + CONTRIBUTING.
+text
+
+---
+
+### 🟨 PROMPT-40 — `.editorconfig` + `dependabot.yml` (P2)
+
+```text
+CONTEXT
+Không có `.editorconfig` (format lệch) và `dependabot.yml` (CVE updates chậm).
+
+FILES TO CREATE
+1. `.editorconfig`:
+   ```ini
+   root = true
+
+   [*]
+   charset = utf-8
+   end_of_line = lf
+   insert_final_newline = true
+   trim_trailing_whitespace = true
+   indent_style = space
+   indent_size = 4
+
+   [*.{kt,kts}]
+   indent_size = 4
+   max_line_length = 120
+
+   [*.{xml,json,yml,yaml}]
+   indent_size = 2
+
+   [*.md]
+   trim_trailing_whitespace = false
+
+   [Makefile]
+   indent_style = tab
+.github/dependabot.yml:
+
+yaml
+version: 2
+updates:
+  - package-ecosystem: "gradle"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 5
+    groups:
+      firebase:
+        patterns: ["com.google.firebase*", "com.google.android.gms*"]
+      androidx:
+        patterns: ["androidx.*"]
+      kotlin:
+        patterns: ["org.jetbrains.kotlin*"]
+  - package-ecosystem: "npm"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+  - package-ecosystem: "github-actions"
+    directory: "/.github/workflows"
+    schedule:
+      interval: "weekly"
+README.md — thêm vào "CI (GitHub Actions)":
+
+markdown
+### Dependabot
+`.github/dependabot.yml` opens weekly PRs for:
+- Gradle dependencies (grouped: Firebase, AndroidX, Kotlin)
+- npm dependencies (`package.json`)
+- GitHub Actions versions
+app/README.md — bản dịch.
+
+ACCEPTANCE CRITERIA
+
+□ .editorconfig tồn tại ở root.
+□ IDE (Android Studio) tự động format theo .editorconfig (nếu plugin EditorConfig bật).
+□ dependabot.yml valid (qua yamllint).
+□ Dependabot PR xuất hiện sau 1 tuần (verify trên GitHub).
+□ README EN/VI có note.
+text
+
+---
+
+### 🟨 PROMPT-41 — Note `RecaptchaAppCheckProviderFactory` + verify SHA-1 từ `google-services.json` (P1)
+
+```text
+CONTEXT
+`RecaptchaAppCheckProviderFactory` trên Android là non-standard (Android thường dùng Play Integrity / SafetyNet). Cần note giải thích rõ lý do (AI Studio mặc định) để reviewer không đặt câu hỏi. Ngoài ra dev cần biết cách verify SHA-1 sau khi tải `google-services.json`.
+
+FILES TO UPDATE
+1. `README.md` — thêm vào "Firebase Console Setup → Step 7":
+   ```markdown
+   > **Note on RecaptchaAppCheckProviderFactory**: This workspace uses `RecaptchaAppCheckProviderFactory` because it was generated by AI Studio (default). On Android, the recommended production provider is **Play Integrity** (`PlayIntegrityAppCheckProviderFactory`). To migrate:
+   > 1. Register release SHA-256 in Firebase Console → App Check → Apps → Play Integrity.
+   > 2. Replace `RecaptchaAppCheckProviderFactory` with `PlayIntegrityAppCheckProviderFactory` in `AppCheckHelper.kt`.
+   > 3. Remove `R.string.recaptcha_site_key` from `firebase_applet_config.xml`.
+README.md — thêm vào "Firebase Console Setup → Step 3":
+
+markdown
+> **Verify SHA-1 in google-services.json**: After downloading, open the file and check the `oauth_client[].android_info[].certificate_hash` field matches your keystore SHA-1. Mismatch → `ApiException: 10`.
+app/README.md — bản dịch tương ứng.
+
+ACCEPTANCE CRITERIA
+
+□ README EN/VI có note về RecaptchaAppCheckProviderFactory + migration steps.
+□ README EN/VI có note verify SHA-1 trong google-services.json.
+□ Note có link tới AppCheckHelper.kt.
+text
+
+---
+
+### 🟩 PROMPT-42 — Liệt kê 6 screenshot filenames + quy trình chụp thật (P1)
+
+```text
+CONTEXT
+`docs/screenshots/` được nêu là "6 ảnh mockup" nhưng không liệt kê filename cụ thể. Cần chốt danh sách + quy trình thay bằng ảnh thật sau QA.
+
+FILES TO UPDATE
+1. `README.md` — thêm subsection dưới "Screenshots":
+   ```markdown
+   ### Screenshot Files
+   | File | Screen | Status |
+   |---|---|---|
+   | `docs/screenshots/auth.jpg` | Auth (Google Sign-In) | Mockup → replace after QA |
+   | `docs/screenshots/dashboard.jpg` | Dashboard + Sync Badge | Mockup → replace after QA |
+   | `docs/screenshots/operations.jpg` | Operations Logbook | Mockup → replace after QA |
+   | `docs/screenshots/equipment.jpg` | Equipment Register + AR Entry | Mockup → replace after QA |
+   | `docs/screenshots/ai-vision.jpg` | AI Vision Scanner | Mockup → replace after QA |
+   | `docs/screenshots/ar-repair.jpg` | AR Repair Guidance | Mockup → replace after QA |
+
+   ### Capturing Real Screenshots
+   1. Install debug APK on a physical device (API 26+).
+   2. Navigate to each screen.
+   3. `adb exec-out screencap -p > docs/screenshots/<name>.jpg` (or use Android Studio's screenshot tool).
+   4. Replace the corresponding mockup file.
+   5. Update the "Status" column to "Live (YYYY-MM-DD)".
+app/README.md — bản dịch tương ứng.
+
+ACCEPTANCE CRITERIA
+
+□ README EN/VI liệt kê 6 filename cụ thể.
+□ Có hướng dẫn adb exec-out screencap.
+□ Bảng có cột "Status" để track mockup → live.
+text
+
+---
+
+### 🟩 PROMPT-43 — README badges + PR/Issue templates (P2)
+
+```text
+CONTEXT
+Không có badges ở đầu README, không có PR/Issue templates.
+
+FILES TO CREATE / UPDATE
+1. `README.md` — thêm badges ở dòng đầu (sau title):
+   ```markdown
+   # Xsoft CMMS (Android v7.1.0)
+
+   [![Android CI](https://github.com/<org>/<repo>/actions/workflows/android.yml/badge.svg?branch=main)](https://github.com/<org>/<repo>/actions/workflows/android.yml)
+   [![Version](https://img.shields.io/badge/version-7.1.0-blue.svg)](CHANGELOG.md)
+   [![minSdk](https://img.shields.io/badge/minSdk-26-green.svg)](https://developer.android.com/guide/topics/manifest/uses-sdk-element)
+   [![Kotlin](https://img.shields.io/badge/Kotlin-<version>-purple.svg)](gradle/libs.versions.toml)
+   [![License](https://img.shields.io/badge/license-Proprietary-red.svg)](LICENSE)
+.github/PULL_REQUEST_TEMPLATE.md:
+
+markdown
+## Summary
+<!-- 1-3 sentences describing what and why -->
+
+## Type
+- [ ] feat
+- [ ] fix
+- [ ] docs
+- [ ] test
+- [ ] refactor
+- [ ] chore
+
+## Checklist
+- [ ] `./gradlew :app:testDebugUnitTest` pass
+- [ ] `./gradlew :app:assembleDebug` pass
+- [ ] `firestore.test.js` pass (if rules changed)
+- [ ] `CHANGELOG.md` updated
+- [ ] README EN/VI synced (if feature changed)
+- [ ] Screenshots updated (if UI changed)
+
+## Screenshots (if UI)
+<!-- before/after -->
+.github/ISSUE_TEMPLATE/bug_report.md:
+
+markdown
+---
+name: Bug Report
+about: Report a bug in Xsoft CMMS Android
+---
+
+## Environment
+- Android version: (e.g. 14 / API 34)
+- Device: (e.g. Pixel 8)
+- App version: (e.g. 7.1.0)
+- Build type: (debug / release)
+
+## Steps to Reproduce
+1.
+2.
+3.
+
+## Expected
+## Actual
+## Logcat
+.github/ISSUE_TEMPLATE/feature_request.md — tương tự.
+
+ACCEPTANCE CRITERIA
+
+□ README EN có badges ở đầu.
+□ .github/PULL_REQUEST_TEMPLATE.md tồn tại.
+□ .github/ISSUE_TEMPLATE/bug_report.md + feature_request.md tồn tại.
+□ Tạo PR test → template hiện ra.
+□ Tạo Issue test → template hiện ra.
+text
+
+---
+
+### 🟩 PROMPT-44 — JaCoCo coverage + Play Internal Testing notes (P2)
+
+```text
+CONTEXT
+Không có coverage report (khó đánh giá test quality). Không có hướng dẫn rollout lên Play Internal Testing track.
+
+FILES TO UPDATE
+1. `app/build.gradle.kts` — thêm JaCoCo:
+   ```kotlin
+   plugins {
+     id("jacoco")
+   }
+   android {
+     buildTypes {
+       debug {
+         enableUnitTestCoverage = true
+       }
+     }
+     testOptions {
+       unitTests.all {
+         configure<JacocoTaskExtension> {
+           isIncludeNoLocationClasses = true
+           excludes = listOf("jdk.internal.*")
+         }
+       }
+     }
+   }
+   tasks.register<JacocoReport>("jacocoTestReport") {
+     dependsOn("testDebugUnitTest")
+     reports {
+       xml.required.set(true)
+       html.required.set(true)
+     }
+     classDirectories.setFrom(
+       fileTree("$buildDir/tmp/kotlin-classes/debug") {
+         exclude("**/R.class", "**/BuildConfig.*", "**/Manifest*.*", "**/*Test*.*")
+       }
+     )
+     sourceDirectories.setFrom(files("src/main/java"))
+     executionData.setFrom(fileTree("$buildDir") { include("**/*.exec") })
+   }
+.github/workflows/android.yml — thêm step:
+
+yaml
+- name: Generate coverage report
+  run: ./gradlew :app:jacocoTestReport
+- uses: actions/upload-artifact@v4
+  with:
+    name: coverage-report
+    path: app/build/reports/jacoco/jacocoTestReport/html/
+README.md — thêm vào "Test Suite":
+
+markdown
+### Coverage
+Run `./gradlew :app:jacocoTestReport` → HTML report at `app/build/reports/jacoco/jacocoTestReport/html/index.html`.
+CI uploads coverage artifact on every push.
+README.md — thêm section "Google Play Release":
+
+markdown
+## Google Play Release
+1. Build AAB: `./gradlew :app:bundleRelease`
+2. Upload to **Play Console → Internal testing → Create new release**.
+3. Add internal testers (email list) → Save → Review → Start rollout.
+4. After QA passes: promote to **Closed testing** → **Open testing** → **Production**.
+5. Enable **Play App Signing** (recommended). Keep upload keystore secure.
+app/README.md — bản dịch.
+
+ACCEPTANCE CRITERIA
+
+□ ./gradlew :app:jacocoTestReport chạy thành công.
+□ HTML report tồn tại, coverage ≥ 40% data layer.
+□ CI upload artifact coverage-report.
+□ README EN/VI có section Coverage + Google Play Release.
+text
+
+---
+
+## 4. Checklist nghiệm thu sau khi chạy bộ prompt v7.1.0 (Phase 4)
+
+- [ ] `./gradlew --version` không fail.
+- [ ] Version trong README khớp `gradle/wrapper/gradle-wrapper.properties` + `libs.versions.toml`.
+- [ ] Cây thư mục có `firebase_applet_config.xml` + `package.json`.
+- [ ] `npm install` + `npm run test:rules` chạy được.
+- [ ] `applicationIdSuffix = ".debug"` cho debug; cài song song được.
+- [ ] `backup_rules.xml` + `data_extraction_rules.xml` tồn tại, `AndroidManifest.xml` khai báo.
+- [ ] `baseline-prof.txt` + `profileinstaller` dep (hoặc note rõ chưa làm).
+- [ ] `locales_config.xml` + `values-vi/strings.xml` đầy đủ.
+- [ ] `.github/workflows/android.yml` YAML valid, 3 job pass.
+- [ ] `LICENSE` + `CHANGELOG.md` + `CONTRIBUTING.md` tồn tại.
+- [ ] `.editorconfig` + `dependabot.yml` tồn tại.
+- [ ] README EN/VI có note về `RecaptchaAppCheckProviderFactory` + verify SHA-1.
+- [ ] 6 screenshot filename được liệt kê + quy trình thay ảnh thật.
+- [ ] README có badges; PR/Issue templates tồn tại.
+- [ ] JaCoCo coverage report chạy; Play Internal Testing guide có.
+- [ ] `diff` EN ↔ VI khớp 100% về mọi mục trên.
+
+---
+
+## 5. Tóm tắt ưu tiên
+
+| Ưu tiên | Prompt | Lý do |
+|---|---|---|
+| **P0** | PROMPT-32 | Version sai → project **không build được** |
+| **P0** | PROMPT-33 | Thiếu `firebase_applet_config.xml` + `package.json` → setup fail |
+| **P1** | PROMPT-34 | Debug + release không cài song song |
+| **P1** | PROMPT-35 | Backup có thể leak App Check token / sync ops |
+| **P1** | PROMPT-36 | Cold startup chậm; Play Vitals warning |
+| **P1** | PROMPT-37 | App 1 ngôn ngữ; UX kém |
+| **P1** | PROMPT-38 | CI YAML không rõ → có thể không chạy |
+| **P1** | PROMPT-39 | Legal ambiguity; không trace thay đổi |
+| **P1** | PROMPT-41 | Reviewer đặt câu hỏi về `RecaptchaAppCheckProviderFactory` |
+| **P1** | PROMPT-42 | QA không biết chụp gì |
+| **P2** | PROMPT-40 | Format lệch; CVE chậm |
+| **P2** | PROMPT-43 | Khó thấy trạng thái CI; PR thiếu checklist |
+| **P2** | PROMPT-44 | Không rõ % coverage; rollout Play mơ hồ |
+
+**Kết luận cuối:** Phase v7.1.0 hiện đạt **~88%** — 11/11 prompt trước đã đóng, EN ↔ VI khớp 100%, nhưng phát sinh **2 gap P0 mới** (version numbers không tồn tại thực tế + thiếu file trong cây thư mục) và **8 gap P1**. Chạy đủ **13 prompt (32–44)**:
+- **P0 (2 prompt)**: 32, 33 → project build được, setup Firebase không fail.
+- **P1 (8 prompt)**: 34, 35, 36, 37, 38, 39, 41, 42 → production-ready.
+- **P2 (3 prompt)**: 40, 43, 44 → polish.
+
+Sau khi hoàn tất: độ phủ **100%**, sẵn sàng ship Play Store, onboard dev mới, và pass security/QA audit.

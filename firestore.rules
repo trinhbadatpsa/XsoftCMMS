@@ -1,0 +1,366 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global deny-by-default safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    // Zero-Trust RBAC: read ONLY from signed Custom Claim `adminRole`, NEVER from Firestore docs
+    function hasAdminClaim(allowedRoles) {
+      return isSignedIn() &&
+        ('adminRole' in request.auth.token) &&
+        request.auth.token.adminRole in allowedRoles;
+    }
+
+    function isAdmin() {
+      return hasAdminClaim(['ADMIN']);
+    }
+
+    function isSupport() {
+      return hasAdminClaim(['SUPPORT']);
+    }
+
+    function isFinance() {
+      return hasAdminClaim(['FINANCE']);
+    }
+
+    function isInsurer() {
+      return hasAdminClaim(['INSURER']);
+    }
+
+    function isFranchisee() {
+      return hasAdminClaim(['FRANCHISEE']);
+    }
+
+    function isPartner() {
+      return hasAdminClaim(['PARTNER']);
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function hasValidUpdatedBy(data, userId) {
+      return !('updatedBy' in data) || (data.updatedBy is string && data.updatedBy == userId);
+    }
+
+    function isOrderParticipant(orderId) {
+      let path = /databases/$(database)/documents/orders/$(orderId);
+      return isSignedIn() &&
+        exists(path) &&
+        (
+          get(path).data.customerId == request.auth.uid ||
+          get(path).data.workerId == request.auth.uid ||
+          get(path).data.createdBy == request.auth.uid ||
+          hasAdminClaim(['ADMIN', 'SUPPORT'])
+        );
+    }
+
+    function isValidUserProfile(data, userId) {
+      return (!('userId' in data) || (data.userId is string && data.userId == userId)) &&
+        (!('email' in data) || (data.email is string && data.email.size() <= 160)) &&
+        (!('displayName' in data) || (data.displayName is string && data.displayName.size() <= 120)) &&
+        (!('lastLoginAt' in data) || (data.lastLoginAt is timestamp && data.lastLoginAt <= request.time));
+    }
+
+    function isValidAsset(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        data.assetCode is string && data.assetCode.size() >= 1 && data.assetCode.size() <= 30 &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 120 &&
+        data.displayCode is string && data.displayCode.size() <= 60 &&
+        data.systemIndex is int && data.systemIndex >= 1 && data.systemIndex <= 20 &&
+        data.systemName is string && data.systemName.size() >= 1 && data.systemName.size() <= 100 &&
+        data.location is string && data.location.size() <= 100 &&
+        data.model is string && data.model.size() <= 100 &&
+        data.serial is string && data.serial.size() <= 100 &&
+        data.manufactureYear is string && data.manufactureYear.size() <= 20 &&
+        data.cycleDays is int && data.cycleDays >= 1 && data.cycleDays <= 3650 &&
+        data.maintenanceCount is int && data.maintenanceCount >= 0 && data.maintenanceCount <= 100000 &&
+        data.repairCount is int && data.repairCount >= 0 && data.repairCount <= 100000 &&
+        data.lastMaintainedDate is string && data.lastMaintainedDate.size() <= 20 &&
+        data.nextDueDate is string && data.nextDueDate.size() <= 20 &&
+        data.status in ['OPERATIONAL', 'ATTENTION', 'FAULT'] &&
+        hasValidUpdatedBy(data, userId);
+    }
+
+    function isValidOperationLog(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        data.formId is string && data.formId.size() >= 1 && data.formId.size() <= 64 &&
+        data.formCode is string && data.formCode.size() >= 1 && data.formCode.size() <= 40 &&
+        data.formTitle is string && data.formTitle.size() >= 1 && data.formTitle.size() <= 120 &&
+        data.systemName is string && data.systemName.size() >= 1 && data.systemName.size() <= 100 &&
+        data.logDate is string && data.logDate.size() == 10 &&
+        data.logTime is string && data.logTime.size() <= 10 &&
+        data.checkedBy is string && data.checkedBy.size() <= 80 &&
+        data.readings is map && data.readings.size() <= 40 &&
+        data.aiSuggestedKeys is list && data.aiSuggestedKeys.size() <= 40 &&
+        (data.aiSuggestedKeys.size() == 0 || data.aiSuggestedKeys[0] is string) &&
+        data.abnormalFlag is bool &&
+        data.abnormalSummary is string && data.abnormalSummary.size() <= 300 &&
+        data.note is string && data.note.size() <= 500 &&
+        hasValidUpdatedBy(data, userId);
+    }
+
+    function isValidWorkOrder(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        data.assetId is string && data.assetId.size() <= 128 &&
+        data.assetName is string && data.assetName.size() >= 1 && data.assetName.size() <= 120 &&
+        data.systemName is string && data.systemName.size() >= 1 && data.systemName.size() <= 100 &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 140 &&
+        data.woType in ['PM', 'CM', 'INSPECTION'] &&
+        data.priority in ['LOW', 'MEDIUM', 'HIGH', 'CRITICAL'] &&
+        data.status in ['OPEN', 'IN_PROGRESS', 'COMPLETED', 'CANCELLED'] &&
+        data.assigneeName is string && data.assigneeName.size() <= 80 &&
+        data.dueDate is string && data.dueDate.size() <= 20 &&
+        data.checklistItems is list && data.checklistItems.size() <= 30 &&
+        (data.checklistItems.size() == 0 || data.checklistItems[0] is string) &&
+        data.completedChecklistItems is list && data.completedChecklistItems.size() <= 30 &&
+        (data.completedChecklistItems.size() == 0 || data.completedChecklistItems[0] is string) &&
+        data.note is string && data.note.size() <= 500 &&
+        hasValidUpdatedBy(data, userId);
+    }
+
+    // ----------------------------------------------------------------------
+    // Backend-only internal collections — strictly blocked from ALL clients
+    // ----------------------------------------------------------------------
+    match /web_users/{docId} { allow read, write: if false; }
+    match /web_sessions/{docId} { allow read, write: if false; }
+    match /web_rbac_audit/{docId} { allow read, write: if false; }
+    match /web_orders/{docId} { allow read, write: if false; }
+    match /web_system_config/{docId} { allow read, write: if false; }
+    match /ops_sessions/{docId} { allow read, write: if false; }
+    match /psp_ipn_locks/{docId} { allow read, write: if false; }
+    match /partner_api_keys/{docId} { allow read, write: if false; }
+    match /notification_log/{docId} { allow read, write: if false; }
+    match /ai_handoff_tickets/{docId} { allow read, write: if false; }
+
+    // ----------------------------------------------------------------------
+    // Zero-Trust Ops, Anomaly, Audit, Ledger, Device Health & Compliance
+    // ----------------------------------------------------------------------
+    match /ops_snapshots/{docId} {
+      allow get, list: if hasAdminClaim(['ADMIN', 'SUPPORT']);
+      allow create, update, delete: if false;
+    }
+
+    match /ops_alerts/{docId} {
+      allow get, list: if hasAdminClaim(['ADMIN', 'SUPPORT']);
+      allow update: if hasAdminClaim(['ADMIN', 'SUPPORT']) &&
+        isValidId(docId) &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['acknowledgedBy', 'acknowledgedAt']) &&
+        incoming().acknowledgedBy is string &&
+        incoming().acknowledgedBy == request.auth.uid &&
+        incoming().acknowledgedAt is timestamp &&
+        incoming().acknowledgedAt <= request.time;
+      allow create, delete: if false;
+    }
+
+    match /anomaly_events/{docId} {
+      allow get, list: if hasAdminClaim(['ADMIN', 'SUPPORT']);
+      allow update: if hasAdminClaim(['ADMIN', 'SUPPORT']) &&
+        isValidId(docId) &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['acknowledgedBy', 'acknowledgedAt']) &&
+        incoming().acknowledgedBy is string &&
+        incoming().acknowledgedBy == request.auth.uid &&
+        incoming().acknowledgedAt is timestamp &&
+        incoming().acknowledgedAt <= request.time;
+      allow create, delete: if false;
+    }
+
+    match /ops_audit_log/{docId} {
+      allow get, list: if hasAdminClaim(['ADMIN', 'SUPPORT']);
+      allow create, update, delete: if false;
+    }
+
+    match /anomaly_rules/{docId} {
+      allow read, write: if isAdmin();
+    }
+
+    // INSERT-only via Admin SDK
+    match /ledger_entries/{docId} {
+      allow get, list: if hasAdminClaim(['ADMIN', 'FINANCE']);
+      allow create, update, delete: if false;
+    }
+
+    match /worker_device_health/{workerId} {
+      allow get, list: if hasAdminClaim(['ADMIN', 'SUPPORT']) || isOwner(workerId);
+      allow create, update: if isOwner(workerId) &&
+        isValidId(workerId) &&
+        incoming().keys().hasOnly([
+          'workerId', 'deviceModel', 'osVersion', 'batteryPct',
+          'storageFreeMb', 'appVersion', 'healthy', 'reportedAt'
+        ]) &&
+        incoming().workerId is string &&
+        incoming().workerId == request.auth.uid &&
+        incoming().reportedAt is timestamp &&
+        incoming().reportedAt <= request.time;
+      allow delete: if false;
+    }
+
+    match /compliance_items/{docId} {
+      allow get, list: if hasAdminClaim(['ADMIN', 'FINANCE']);
+      allow create, update, delete: if isAdmin();
+    }
+
+    // Shared orders and participant-scoped subcollections
+    match /orders/{orderId} {
+      allow get: if isValidId(orderId) && (
+        hasAdminClaim(['ADMIN', 'SUPPORT', 'INSURER', 'FINANCE', 'FRANCHISEE']) ||
+        (isSignedIn() && (
+          resource.data.customerId == request.auth.uid ||
+          resource.data.workerId == request.auth.uid ||
+          resource.data.createdBy == request.auth.uid
+        ))
+      );
+      allow list: if hasAdminClaim(['ADMIN', 'SUPPORT', 'INSURER', 'FINANCE', 'FRANCHISEE']);
+      allow create, update, delete: if isAdmin();
+
+      match /sos_events/{eventId} {
+        allow get, list: if isValidId(orderId) && isOrderParticipant(orderId);
+        allow create: if isValidId(orderId) &&
+          isValidId(eventId) &&
+          isOrderParticipant(orderId) &&
+          incoming().createdBy == request.auth.uid &&
+          (!('auditResult' in incoming()) || incoming().auditResult == null) &&
+          (!('resolvedBy' in incoming()) || incoming().resolvedBy == null) &&
+          incoming().createdAt is timestamp &&
+          incoming().createdAt <= request.time;
+        allow update, delete: if false;
+      }
+
+      match /service_images/{imageId} {
+        allow get, list: if isValidId(orderId) && isOrderParticipant(orderId);
+        allow create: if isValidId(orderId) &&
+          isValidId(imageId) &&
+          isOrderParticipant(orderId) &&
+          incoming().uploadedBy == request.auth.uid &&
+          (!('auditResult' in incoming()) || incoming().auditResult == null) &&
+          (!('resolvedBy' in incoming()) || incoming().resolvedBy == null) &&
+          incoming().createdAt is timestamp &&
+          incoming().createdAt <= request.time;
+        allow update, delete: if false;
+      }
+    }
+
+    // ----------------------------------------------------------------------
+    // Per-user profile & CMMS collections (Google Sign-In owner isolation)
+    // preferredRole / adminRole / admin fields are strictly rejected on write.
+    // ----------------------------------------------------------------------
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+      allow create, update: if isOwner(userId) && isValidId(userId) &&
+        incoming().keys().hasOnly(['userId', 'email', 'displayName', 'lastLoginAt']) &&
+        isValidUserProfile(incoming(), userId);
+      allow delete: if isOwner(userId) && isValidId(userId);
+    }
+
+    match /users/{userId}/assets/{assetId} {
+      allow get: if isOwner(userId) && isValidId(assetId);
+      allow list: if isOwner(userId);
+      allow create: if isOwner(userId) && isValidId(assetId) &&
+        incoming().keys().hasAll([
+          'userId', 'assetCode', 'name', 'displayCode', 'systemIndex', 'systemName',
+          'location', 'model', 'serial', 'manufactureYear', 'cycleDays',
+          'maintenanceCount', 'repairCount', 'lastMaintainedDate', 'nextDueDate',
+          'status', 'createdAt', 'updatedAt'
+        ]) &&
+        incoming().keys().hasOnly([
+          'userId', 'assetCode', 'name', 'displayCode', 'systemIndex', 'systemName',
+          'location', 'model', 'serial', 'manufactureYear', 'cycleDays',
+          'maintenanceCount', 'repairCount', 'lastMaintainedDate', 'nextDueDate',
+          'status', 'updatedBy', 'createdAt', 'updatedAt'
+        ]) &&
+        incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+        incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+        isValidAsset(incoming(), userId);
+      allow update: if isOwner(userId) && isValidId(assetId) &&
+        isValidAsset(incoming(), userId) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'assetCode', 'name', 'displayCode', 'systemIndex', 'systemName',
+          'location', 'model', 'serial', 'manufactureYear', 'cycleDays',
+          'maintenanceCount', 'repairCount', 'lastMaintainedDate', 'nextDueDate',
+          'status', 'updatedBy', 'updatedAt'
+        ]);
+      allow delete: if isOwner(userId) && isValidId(assetId);
+    }
+
+    match /users/{userId}/operationLogs/{logId} {
+      allow get: if isOwner(userId) && isValidId(logId);
+      allow list: if isOwner(userId);
+      allow create: if isOwner(userId) && isValidId(logId) &&
+        incoming().keys().hasAll([
+          'userId', 'formId', 'formCode', 'formTitle', 'systemName',
+          'logDate', 'logTime', 'checkedBy', 'readings', 'aiSuggestedKeys',
+          'abnormalFlag', 'abnormalSummary', 'note', 'createdAt', 'updatedAt'
+        ]) &&
+        incoming().keys().hasOnly([
+          'userId', 'formId', 'formCode', 'formTitle', 'systemName',
+          'logDate', 'logTime', 'checkedBy', 'readings', 'aiSuggestedKeys',
+          'abnormalFlag', 'abnormalSummary', 'note', 'updatedBy', 'createdAt', 'updatedAt'
+        ]) &&
+        incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+        incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+        isValidOperationLog(incoming(), userId);
+      allow update: if isOwner(userId) && isValidId(logId) &&
+        isValidOperationLog(incoming(), userId) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'logDate', 'logTime', 'checkedBy', 'readings', 'aiSuggestedKeys',
+          'abnormalFlag', 'abnormalSummary', 'note', 'updatedBy', 'updatedAt'
+        ]);
+      allow delete: if isOwner(userId) && isValidId(logId);
+    }
+
+    match /users/{userId}/workOrders/{woId} {
+      allow get: if isOwner(userId) && isValidId(woId);
+      allow list: if isOwner(userId);
+      allow create: if isOwner(userId) && isValidId(woId) &&
+        incoming().keys().hasAll([
+          'userId', 'assetId', 'assetName', 'systemName', 'title', 'woType',
+          'priority', 'status', 'assigneeName', 'dueDate', 'checklistItems',
+          'completedChecklistItems', 'note', 'createdAt', 'updatedAt'
+        ]) &&
+        incoming().keys().hasOnly([
+          'userId', 'assetId', 'assetName', 'systemName', 'title', 'woType',
+          'priority', 'status', 'assigneeName', 'dueDate', 'checklistItems',
+          'completedChecklistItems', 'note', 'updatedBy', 'createdAt', 'updatedAt'
+        ]) &&
+        incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+        incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+        isValidWorkOrder(incoming(), userId);
+      allow update: if isOwner(userId) && isValidId(woId) &&
+        isValidWorkOrder(incoming(), userId) &&
+        !(existing().status in ['COMPLETED', 'CANCELLED']) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'priority', 'status', 'assigneeName', 'dueDate',
+          'completedChecklistItems', 'note', 'updatedBy', 'updatedAt'
+        ]);
+      allow delete: if isOwner(userId) && isValidId(woId);
+    }
+  }
+}

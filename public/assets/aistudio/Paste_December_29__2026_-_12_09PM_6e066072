@@ -1,0 +1,1065 @@
+🟥 PROMPT-45 — Khôi phục Section 5 (Checklist nghiệm thu) + hoàn thiện Troubleshooting #9 VI (P0)
+text
+CONTEXT
+app/README.md (VI) bị truncate: file kết thúc giữa dòng ở Troubleshooting #9 ("Khắc phục: Chạy npm install tại thư m"), và Section 5 (Checklist Nghiệm thu Ứng dụng Android trên Thiết bị Thật) đã BỊ MẤT hoàn toàn. Trong khi đó README.md (EN) cũng KHÔNG có section 5 tương đương.
+
+Cần:
+1. Hoàn thiện Troubleshooting #9 trong VI (đoạn bị cắt).
+2. Khôi phục Section 5 (Checklist nghiệm thu thiết bị) trong VI.
+3. Thêm section 5 tương đương vào EN (để 2 file khớp).
+
+CONSTRAINTS
+- Không sửa nội dung các section đã có (1-4 trong VI, phần Troubleshooting EN).
+- Giữ đúng 4 sub-section của Section 5: Build & Test, Tính năng trên thiết bị, AR Repair Guidance, Offline Sync, Tài liệu.
+- Section 5 phải phản ánh trạng thái v7.1.0 (bao gồm Coverage, isMinifyEnabled=false, Firebase Deployment Checklist).
+
+FILES TO UPDATE
+1. `app/README.md` (VI) — sửa Troubleshooting #9:
+   ```markdown
+   9. **`Cannot find module 'firebase-admin'` (hoặc `@firebase/rules-unit-testing`)**:
+      - Khắc phục: Chạy `npm install` tại thư mục gốc repo (dùng `package.json`).
+và thêm Section 5 ở cuối file:
+
+markdown
+---
+
+## 5. Checklist Nghiệm thu Ứng dụng Android trên Thiết bị Thật
+
+### Build & Test
+- [ ] Android Studio Ladybug+ → Gradle Sync không lỗi.
+- [ ] `.env` (từ `.env.example`) và `app/google-services.json` hợp lệ.
+- [ ] `./gradlew --version` trả về Gradle `9.3.1` + JDK 17/21.
+- [ ] `./gradlew :app:testDebugUnitTest` — 21 test pass.
+- [ ] `./gradlew :app:jacocoTestReport` → báo cáo HTML/XML tồn tại, coverage ghi nhận (baseline 10.3% dòng / 8.7% nhánh — xem mục 5.1 để cải thiện).
+- [ ] `./gradlew :app:assembleDebug` → `app/build/outputs/apk/debug/app-debug.apk`.
+- [ ] `./gradlew :app:assembleRelease` với `VERSION_CODE`/`KEYSTORE_PATH`/`STORE_PASSWORD`/`KEY_PASSWORD` → APK ký đúng alias `upload`.
+- [ ] `npm run test:rules` → 6 test Firestore rules pass (port 8085).
+- [ ] `firebase deploy --only firestore:rules,firestore:indexes` thành công.
+
+### 5.1. Cải thiện Coverage (baseline 10.3% → 40%)
+- [ ] Xem `app/build/reports/jacoco/jacocoTestReport/html/index.html`.
+- [ ] Ưu tiên tăng coverage cho `data/repository`, `data/sync`, `data/auth`, `data/ai`.
+- [ ] Không commit khi coverage giảm.
+
+### Tính năng trên thiết bị (Android 8.0+ / API 26+)
+- [ ] Google Sign-In qua Credential Manager → vào `MainShell`, Firestore có `users/{uid}.lastLoginAt`.
+- [ ] Dashboard hiển thị các hệ thống kỹ thuật + KPI realtime.
+- [ ] Operations Logbook: tạo phiếu `BM.QT.KT.04.03`, đánh giá ngưỡng anomaly, chữ ký `SignaturePadCanvas`.
+- [ ] Equipment Register: CRUD đầy đủ; nút mở AR Repair.
+- [ ] Maintenance: tạo PM/CM/Inspection; `COMPLETED` khóa terminal state; cập nhật asset tự động.
+- [ ] AI Vision:
+  - [ ] Online → `VisionResult.source = CLOUD_PRIMARY` (model `gemini-4-hydrogen`, `ThinkingLevel.LOW`).
+  - [ ] Giả lập primary fail → `source = CLOUD_FALLBACK` (model `gemini-3.5-flash-lite`, `ThinkingLevel.MINIMAL`).
+  - [ ] Tắt mạng → `source = LOCAL` (offline classifier).
+  - [ ] App Check token thiếu → UI báo `AppCheckException`.
+- [ ] Reports / Inventory / Cross Audit / Workflow Approval: mở và export được `BM.QT.KT.04.03`.
+
+### AR Repair Guidance
+- [ ] Thiết bị ARCore → overlay AR với anchor `RepairStep`, đổi bước cập nhật.
+- [ ] Thiết bị không ARCore / từ chối camera → fallback CameraX 2D preview.
+- [ ] Hoàn tất bước có `checklistItemId` → WorkOrder checklist cập nhật trên Firestore.
+
+### Offline Sync
+- [ ] Mất mạng → hàng đợi ghi vào `xsoft_sync_ops.json`, `SyncStatusBadge` tăng `pendingCount`.
+- [ ] Có mạng → tự drain, `pendingCount` về `0`.
+- [ ] Kill app giữa drain → mở lại vẫn giữ `pendingCount` đúng và drain tiếp.
+- [ ] Conflict: server `updatedAt` mới hơn → skip theo `SyncConflictResolver`.
+- [ ] Backoff: `MAX_SYNC_ATTEMPTS = 5`, delay tăng theo attempts.
+
+### Tài liệu & Vận hành
+- [ ] README EN và VI khớp nhau 100% (tính năng, `minSdk=26`, `versionName=7.1.0`, cây thư mục, bộ test, Firebase Console Setup, Troubleshooting, Section 5).
+- [ ] 4 file ADR tồn tại trong `docs/adr/` và 6 ảnh UI preview trong `docs/screenshots/`.
+- [ ] `FirestoreRulesValidator` chỉ nằm trong `app/src/debug/` (không có trong release APK).
+- [ ] Localization: đổi ngôn ngữ trong **Settings → Apps → Xsoft CMMS → Language** hoạt động (Android 13+).
+- [ ] Backup rules: `adb backup -f backup.ab -apk com.aistudio.xsoftcmms.q7v2nm` không chứa `xsoft_sync_ops.json`.
+README.md (EN) — thêm Section tương đương ở cuối (dịch từ VI):
+
+markdown
+---
+
+## 5. Android Device QA Checklist
+
+### Build & Test
+- [ ] Android Studio Ladybug+ → Gradle Sync passes without errors.
+- [ ] `.env` (from `.env.example`) and `app/google-services.json` are valid.
+- [ ] `./gradlew --version` reports Gradle `9.3.1` + JDK 17/21.
+- [ ] `./gradlew :app:testDebugUnitTest` — 21 tests pass.
+- [ ] `./gradlew :app:jacocoTestReport` — HTML/XML reports exist (baseline 10.3% line / 8.7% branch — see 5.1).
+- [ ] `./gradlew :app:assembleDebug` → `app/build/outputs/apk/debug/app-debug.apk`.
+- [ ] `./gradlew :app:assembleRelease` with `VERSION_CODE`/`KEYSTORE_PATH`/`STORE_PASSWORD`/`KEY_PASSWORD` → APK signed with alias `upload`.
+- [ ] `npm run test:rules` → 6 Firestore rules tests pass (port 8085).
+- [ ] `firebase deploy --only firestore:rules,firestore:indexes` succeeded.
+
+### 5.1. Coverage Improvement Plan (baseline 10.3% → 40%)
+- [ ] Open `app/build/reports/jacoco/jacocoTestReport/html/index.html`.
+- [ ] Prioritize coverage for `data/repository`, `data/sync`, `data/auth`, `data/ai`.
+- [ ] Do not commit if coverage regresses.
+
+### Features on Device (Android 8.0+ / API 26+)
+- [ ] Google Sign-In via Credential Manager → enters `MainShell`, Firestore has `users/{uid}.lastLoginAt`.
+- [ ] Dashboard shows technical systems + realtime KPIs.
+- [ ] Operations Logbook: create `BM.QT.KT.04.03`, anomaly threshold evaluation, `SignaturePadCanvas` signature.
+- [ ] Equipment Register: full CRUD; AR Repair button opens AR screen.
+- [ ] Maintenance: create PM/CM/Inspection; `COMPLETED` locks terminal state; asset auto-updated.
+- [ ] AI Vision:
+  - [ ] Online → `VisionResult.source = CLOUD_PRIMARY` (`gemini-4-hydrogen`, `ThinkingLevel.LOW`).
+  - [ ] Simulated primary failure → `source = CLOUD_FALLBACK` (`gemini-3.5-flash-lite`, `ThinkingLevel.MINIMAL`).
+  - [ ] Offline → `source = LOCAL`.
+  - [ ] Missing App Check token → UI shows `AppCheckException`.
+- [ ] Reports / Inventory / Cross Audit / Workflow Approval: open and export `BM.QT.KT.04.03`.
+
+### AR Repair Guidance
+- [ ] ARCore device → AR overlay with `RepairStep` anchors; step changes update overlay.
+- [ ] Non-ARCore / camera denied → CameraX 2D preview fallback.
+- [ ] Completing a step with `checklistItemId` → WorkOrder checklist synced to Firestore.
+
+### Offline Sync
+- [ ] Network loss → queue persisted to `xsoft_sync_ops.json`, `SyncStatusBadge` pendingCount increments.
+- [ ] Network restored → auto-drain, pendingCount returns to 0.
+- [ ] Kill app mid-drain → reopen preserves pendingCount and resumes.
+- [ ] Conflict: newer server `updatedAt` → `SyncConflictResolver` SKIP.
+- [ ] Backoff: `MAX_SYNC_ATTEMPTS = 5`, delay grows with attempts.
+
+### Docs & Operations
+- [ ] README EN and VI match 100% (features, `minSdk=26`, `versionName=7.1.0`, tree, tests, Firebase Console Setup, Troubleshooting, Section 5).
+- [ ] 4 ADR files exist in `docs/adr/` and 6 UI mockups in `docs/screenshots/`.
+- [ ] `FirestoreRulesValidator` only in `app/src/debug/` (absent from release APK).
+- [ ] Localization: language switch in **Settings → Apps → Xsoft CMMS → Language** works (Android 13+).
+- [ ] Backup rules: `adb backup -f backup.ab -apk com.aistudio.xsoftcmms.q7v2nm` contains no `xsoft_sync_ops.json`.
+ACCEPTANCE CRITERIA
+
+□ VI file không còn bị truncate — Troubleshooting #9 hoàn chỉnh.
+□ VI có Section 5 với đủ 5 sub-section.
+□ EN có Section 5 tương đương.
+□ diff EN ↔ VI cho Section 5 khớp 100% nội dung.
+□ grep "tại thư m$" app/README.md không còn kết quả (fix cắt ngang).
+text
+
+---
+
+### 🟥 PROMPT-46 — Cải thiện Coverage 10.3% → 40% data layer (P1)
+
+```text
+CONTEXT
+JaCoCo reports 10.3% line coverage, 8.7% branch coverage overall. Mục tiêu PROMPT-44 đã yêu cầu ≥ 40% cho data layer nhưng chưa đạt. Cần kế hoạch cụ thể + bổ sung test.
+
+CONSTRAINTS
+- Không xóa/skip test để "tăng" coverage bằng cách loại trừ.
+- Test mới phải meaningful (không phải test `assertEquals(1, 1)`).
+- Không thêm dependency ngoài JUnit 4 / Robolectric / Coroutines Test / Turbine / MockK (nếu chưa có, thêm MockK + Turbine).
+
+FILES TO UPDATE / CREATE
+1. `app/build.gradle.kts` — thêm (nếu thiếu):
+   ```kotlin
+   testImplementation("app.cash.turbine:turbine:1.1.0")
+   testImplementation("io.mockk:mockk:1.13.12")
+Tạo bộ test bổ sung:
+
+a) app/src/test/java/com/example/data/repository/CmmsRepositoryTest.kt (nếu chưa đủ):
+
+CRUD equipment: create → read → update → delete (mock Firestore).
+
+WorkOrder: create PM/CM → complete → assert terminal state.
+
+updatedBy stamping: assert updatedBy == uid trên mọi write.
+
+Error mapping: PERMISSION_DENIED → firestoreExceptionToUiMessage trả đúng message.
+
+≥ 8 test.
+
+b) app/src/test/java/com/example/data/auth/AuthRepositoryTest.kt:
+
+signInWithGoogle success → FirebaseUser trả về.
+
+signInWithGoogle user cancel → Result.failure.
+
+signOut → authState null.
+
+currentUser null → authState null.
+
+≥ 4 test.
+
+c) app/src/test/java/com/example/data/ai/ThinkingLevelCompatTest.kt:
+
+LOW → budget 0.
+
+MINIMAL → budget small.
+
+Unknown → default.
+
+≥ 3 test.
+
+d) app/src/test/java/com/example/util/ConnectivityMonitorTest.kt (Robolectric):
+
+isOnline false → true transition.
+
+awaitOnline() suspend resolve.
+
+≥ 2 test.
+
+e) app/src/test/java/com/example/data/ai/OfflineVisionDefectClassifierTest.kt:
+
+Defect class A → correct.
+
+Unknown input → fallback.
+
+≥ 3 test.
+
+README.md + app/README.md — cập nhật Coverage section:
+
+markdown
+### Coverage (JaCoCo)
+Run `./gradlew :app:jacocoTestReport` → HTML at `app/build/reports/jacoco/jacocoTestReport/html/index.html`, XML at `app/build/reports/jacoco/jacocoTestReport/jacocoTestReport.xml`.
+
+**Baseline (v7.1.0)**: 10.3% line / 8.7% branch across all sources.
+**Target**: ≥ 40% data layer (`data/repository`, `data/sync`, `data/auth`, `data/ai`).
+
+| Package | Line % | Branch % |
+|---|---|---|
+| `data/repository` | _fill after run_ | _fill after run_ |
+| `data/sync` | _fill after run_ | _fill after run_ |
+| `data/auth` | _fill after run_ | _fill after run_ |
+| `data/ai` | _fill after run_ | _fill after run_ |
+| **overall** | **≥ 20%** | **≥ 15%** |
+Chạy ./gradlew :app:jacocoTestReport và cập nhật bảng với số liệu thực tế.
+
+ACCEPTANCE CRITERIA
+
+□ Coverage overall ≥ 20% line (tăng từ 10.3%).
+□ Coverage data layer ≥ 40% line.
+□ Tổng test ≥ 35 (từ 21).
+□ Không có test bị skip.
+□ Bảng Coverage trong README EN + VI khớp output JaCoCo.
+□ Không có test assertTrue(true).
+text
+
+---
+
+### 🟨 PROMPT-47 — Firebase Crashlytics + ANR + Play Vitals (P1)
+
+```text
+CONTEXT
+Không có crash/ANR monitoring. Cần thêm Crashlytics + Play Vitals notes để detect production crashes.
+
+FILES TO UPDATE
+1. `gradle/libs.versions.toml` — thêm:
+   ```toml
+   firebase-crashlytics = "19.2.0"
+   firebase-crashlytics-plugin = "3.0.2"
+   firebase-analytics = "22.1.2"
+build.gradle.kts (root) — thêm plugin:
+
+kotlin
+plugins {
+  alias(libs.plugins.firebase.crashlytics) apply false
+}
+app/build.gradle.kts — apply plugin + dependency:
+
+kotlin
+plugins {
+  alias(libs.plugins.firebase.crashlytics)
+}
+dependencies {
+  implementation(platform(libs.firebase.bom))
+  implementation(libs.firebase.crashlytics)
+  implementation(libs.firebase.analytics)
+}
+app/src/main/java/com/example/MainActivity.kt — log non-fatal:
+
+kotlin
+FirebaseCrashlytics.getInstance().setCustomKey("version_name", BuildConfig.VERSION_NAME)
+FirebaseCrashlytics.getInstance().setCustomKey("is_debug", BuildConfig.IS_DEBUG)
+app/src/main/java/com/example/core/AppCheckHelper.kt — log App Check fail:
+
+kotlin
+catch (e: AppCheckException) {
+    FirebaseCrashlytics.getInstance().recordException(e)
+    throw e
+}
+README.md + app/README.md — thêm vào Known Limitations:
+
+markdown
+- **Crash Reporting**: Firebase Crashlytics + Analytics enabled. View crashes at Firebase Console → Crashlytics. Non-fatal exceptions from `AppCheckHelper` and `VisionScannerService` are recorded with custom keys (`version_name`, `is_debug`, `vision_source`).
+- **ANR Monitoring**: Android Vitals (Play Console) tracks ANRs after release. Local testing: `adb shell am monitor` → trigger ANR → `adb bugreport`.
+README.md + app/README.md — thêm vào "Firebase Console Setup → Step 6b":
+
+markdown
+#### 6b. Enable Crashlytics
+- Firebase Console → **Build** → **Crashlytics** → **Enable**.
+- Rebuild + run app once to confirm "Crashlytics: enabled" in logcat.
+ACCEPTANCE CRITERIA
+
+□ App crash → Crashlytics nhận trong 5 phút.
+□ FirebaseCrashlytics.getInstance().log("test") xuất hiện trong console.
+□ Custom keys version_name, is_debug visible.
+□ Không có ANR mới sau khi thêm Crashlytics.
+□ README EN/VI có note.
+text
+
+---
+
+### 🟨 PROMPT-48 — Release QA Test Matrix (P1)
+
+```text
+CONTEXT
+Không có release QA test matrix. Cần bảng test matrix để QA không bỏ sót scenario.
+
+FILES TO UPDATE
+1. `README.md` — thêm section "Release QA Test Matrix":
+   ```markdown
+   ## Release QA Test Matrix
+
+   ### Devices (minimum coverage)
+   | Device | Android Version | API | Why |
+   |---|---|---|---|
+   | Pixel 6 | Android 14 | 34 | Reference, ARCore supported |
+   | Samsung Galaxy A14 | Android 13 | 33 | Mid-range, ARCore optional |
+   | Xiaomi Redmi 9A | Android 10 | 29 | Low-end, no ARCore |
+   | Emulator | Android 8.0 | 26 | minSdk floor |
+
+   ### Network Scenarios
+   | Scenario | Steps | Pass Criteria |
+   |---|---|---|
+   | Online | Default network | Sign-In ok, AI Vision CLOUD_PRIMARY, Sync online |
+   | Offline | Airplane mode | Queue pendingCount > 0, badge visible |
+   | Flaky | Toggle airplane mode 3× | Queue drains, no duplicate writes |
+   | Slow | Network Throttle → 3G | App không ANR; requests timeout gracefully |
+
+   ### Permission Scenarios
+   | Permission | Scenario | Pass Criteria |
+   |---|---|---|
+   | Camera | Deny | AR Repair fallback CameraX 2D; AI Vision hiển thị "Camera permission required" |
+   | Camera | Grant | AR overlay + AI Vision hoạt động |
+   | Network | Airplane mode | Offline mode UI; queue persists |
+
+   ### Build Type Scenarios
+   | Build | ApplicationId | Expected |
+   |---|---|---|
+   | Debug | `com.aistudio.xsoftcmms.q7v2nm` | Firebase prod; Crashlytics debug flag true |
+   | Release | `com.aistudio.xsoftcmms.q7v2nm` | Firebase prod; Crashlytics debug flag false; isMinifyEnabled=false |
+
+   ### Sign-Off
+   - [ ] All matrix rows pass.
+   - [ ] No Crashlytics crashes in 24h soak test.
+   - [ ] No new ANR in Play Vitals.
+app/README.md — bản dịch tương ứng.
+
+ACCEPTANCE CRITERIA
+
+□ EN và VI có "Release QA Test Matrix".
+□ Bảng có ≥ 4 thiết bị, ≥ 4 network scenarios, ≥ 2 permission scenarios, 2 build type rows.
+□ Có sign-off checklist.
+text
+
+---
+
+### 🟨 PROMPT-49 — Security review: debug + release shared Firebase project (P1)
+
+```text
+CONTEXT
+Debug + release share `applicationId = com.aistudio.xsoftcmms.q7v2nm` → debug APK xác thực vào PROD Firebase. Bất kỳ dev nào có debug keystore (`~/.android/debug.keystore`) có thể:
+- Đăng nhập Google Sign-In (nếu SHA-1 debug đã đăng ký)
+- Đọc/ghi Firestore production (trừ khi rules chặt)
+- Gọi AI Vision
+
+Đây là security risk cần giải quyết.
+
+FILES TO UPDATE
+1. `README.md` — thêm section "Firebase Project Separation Strategy":
+   ```markdown
+   ### Firebase Project Separation Strategy (Recommended for production)
+
+   **Current state (v7.1.0)**: Debug + release share `applicationId = com.aistudio.xsoftcmms.q7v2nm` and the same Firebase project. This is a **security risk** for production:
+   - Any dev with `~/.android/debug.keystore` can authenticate to prod Firestore.
+   - Debug builds can pollute prod data.
+
+   **Recommended separation**:
+   1. Create TWO Firebase projects: `xsoft-cmms-prod` and `xsoft-cmms-dev`.
+   2. Add `applicationIdSuffix = ".dev"` to `buildTypes.debug`.
+   3. Register `com.aistudio.xsoftcmms.q7v2nm.dev` in `xsoft-cmms-dev` project.
+   4. Download two `google-services.json` files and place at `app/src/debug/google-services.json` and `app/src/release/google-services.json`.
+   5. Separate `firestore.rules` per project (dev can be relaxed; prod strict).
+   6. Separate App Check debug tokens per project.
+   7. Update `build.gradle.kts` `googleServices.disableVersionCheck = true` (if needed).
+
+   **If you must keep shared project (v7.1.0 default)**:
+   - Ensure `firestore.rules` are strict — no dev can write to prod.
+   - Register debug keystore SHA-1 in prod Firebase Console only if needed.
+   - Monitor Firestore logs for unexpected writes.
+   - Consider enabling Firebase App Check enforcement on prod.
+app/README.md — bản dịch tương ứng.
+
+docs/adr/0005-shared-firebase-project-risk.md — tạo ADR ghi nhận decision + consequences:
+
+markdown
+# ADR-0005: Shared Firebase Project for Debug and Release
+
+## Status
+Accepted (temporary, v7.1.0)
+
+## Context
+AI Studio generates one `google-services.json` per workspace. Splitting projects requires manual setup outside AI Studio.
+
+## Decision
+Debug and release share `applicationId = com.aistudio.xsoftcmms.q7v2nm` and the same Firebase project.
+
+## Consequences
+- (+) Zero-config setup.
+- (-) Security risk: dev keystore can auth to prod.
+- (-) Debug writes pollute prod.
+- (-) Cannot test destructive operations safely.
+
+## Mitigation
+- Keep `firestore.rules` strict (tested by `firestore.test.js`).
+- Register debug SHA-1 only for internal testers.
+- Enable App Check enforcement after QA.
+
+## Revisit triggers
+- Production traffic > 100 users/day.
+- Any unauthorized write incident.
+- Enterprise customer onboarding.
+ACCEPTANCE CRITERIA
+
+□ EN + VI có "Firebase Project Separation Strategy".
+□ docs/adr/0005-shared-firebase-project-risk.md tồn tại.
+□ README link tới ADR-0005.
+□ Có hướng dẫn applicationIdSuffix = ".dev" + 2 google-services.json.
+text
+
+---
+
+### 🟨 PROMPT-50 — Play Data Safety form + Console declarations (P1)
+
+```text
+CONTEXT
+Google Play bắt buộc Data Safety form từ 2022. Không nêu → không submit được Play Store.
+
+FILES TO UPDATE
+1. `README.md` — thêm section "Google Play Data Safety Form":
+   ```markdown
+   ## Google Play Data Safety Form (required)
+
+   ### Data collected
+   | Type | Collected | Shared | Purpose | Optional |
+   |---|---|---|---|---|
+   | Email | Yes | No | Account (Google Sign-In) | No |
+   | Name | Yes | No | Account | No |
+   | User ID (Firebase UID) | Yes | No | Account | No |
+   | App activity (WorkOrder, Equipment logs) | Yes | No | App functionality | No |
+   | Crash logs (Crashlytics) | Yes | No | Diagnostics | No |
+   | Analytics (Firebase Analytics) | Yes | No | Analytics | Yes |
+   | Camera (AI Vision, AR Repair) | Yes (processed on-device or Firebase AI) | No | App functionality | Yes |
+   | Files (sync queue) | Yes | No | App functionality | No |
+
+   ### Data security
+   - Data is encrypted in transit (TLS 1.2+).
+   - Data is encrypted at rest (Firebase Firestore default).
+   - Users can request deletion: email `<support@domain>` or use `Firebase Auth deleteUser()` (implement in-app Account Deletion).
+   - Data Safety form URL: Play Console → App content → Data safety.
+
+   ### Required implementations (verify before submit)
+   - [ ] In-app **Account Deletion** screen (Play requires it since 2024).
+   - [ ] Privacy Policy URL hosted publicly.
+   - [ ] Data retention statement.
+app/README.md — bản dịch tương ứng.
+
+Code — thêm AccountDeletionScreen.kt (nếu chưa có):
+
+kotlin
+// app/src/main/java/com/example/ui/screens/AccountDeletionScreen.kt
+@Composable
+fun AccountDeletionScreen(vm: AuthViewModel, onDone: () -> Unit) {
+    Column {
+        Text("Delete your account and all data?")
+        Button(onClick = {
+            vm.deleteAccount { success -> if (success) onDone() }
+        }) { Text("Delete account") }
+    }
+}
+AuthViewModel.deleteAccount:
+
+kotlin
+fun deleteAccount(onResult: (Boolean) -> Unit) {
+    viewModelScope.launch {
+        try {
+            val uid = auth.currentUser?.uid ?: return@launch
+            firestore.collection("users").document(uid).delete().await()
+            auth.currentUser?.delete()?.await()
+            onResult(true)
+        } catch (e: Exception) {
+            onResult(false)
+        }
+    }
+}
+ACCEPTANCE CRITERIA
+
+□ EN/VI có "Google Play Data Safety Form" với 8 data types.
+□ Có Account Deletion screen + ViewModel method.
+□ Privacy Policy URL có placeholder để điền.
+□ Không có crash sau khi thêm Account Deletion.
+text
+
+---
+
+### 🟨 PROMPT-51 — OWASP MASVS security audit checklist (P1)
+
+```text
+CONTEXT
+Không có checklist security audit. Cần OWASP MASVS (Mobile App Security Verification Standard).
+
+FILES TO UPDATE
+1. `README.md` — thêm section "OWASP MASVS Checklist":
+   ```markdown
+   ## OWASP MASVS Checklist (L1 — baseline)
+
+   ### MASVS-STORAGE
+   - [ ] No secrets in SharedPreferences/logs/source.
+   - [ ] `.env` not committed.
+   - [ ] `xsoft_sync_ops.json` encrypted at rest (or acceptable for non-sensitive ops).
+   - [ ] App Check token in secure storage (Firebase SDK handles).
+
+   ### MASVS-CRYPTO
+   - [ ] TLS 1.2+ enforced by Firebase SDK.
+   - [ ] No custom crypto.
+   - [ ] No hardcoded keys.
+
+   ### MASVS-AUTH
+   - [ ] Google Sign-In uses Credential Manager (not deprecated GoogleSignIn).
+   - [ ] Firebase Auth tokens short-lived + refresh.
+   - [ ] App Check attestation on AI Logic.
+   - [ ] Sign out clears local state.
+
+   ### MASVS-NETWORK
+   - [ ] Network Security Config present (optional: TLS pinning).
+   - [ ] `usesCleartextTraffic="false"`.
+   - [ ] Certificate transparency.
+
+   ### MASVS-PLATFORM
+   - [ ] `allowBackup="false"` (or backup rules exclude sensitive).
+   - [ ] FileProvider (`file_paths.xml`) restricts scope.
+   - [ ] Deep links (if any) validated.
+   - [ ] WebView (if any) validated.
+
+   ### MASVS-CODE
+   - [ ] `isMinifyEnabled = true` for release (currently false — see PROMPT-53).
+   - [ ] `debuggable false` for release.
+   - [ ] No `Log.d` in release (R8 strips).
+   - [ ] No `WebView.setJavaScriptEnabled(true)` unless needed.
+
+   ### MASVS-RESILIENCE
+   - [ ] Root detection (optional).
+   - [ ] Anti-tamper (optional).
+   - [ ] Play Integrity API (migrate from Recaptcha App Check).
+
+   ### MASVS-PRIVACY
+   - [ ] Camera permission requested at use-time.
+   - [ ] Analytics opt-in (Firebase Analytics).
+   - [ ] Account deletion (see PROMPT-50).
+app/README.md — bản dịch tương ứng.
+
+app/src/main/res/xml/network_security_config.xml — tạo nếu chưa có:
+
+xml
+<?xml version="1.0" encoding="utf-8"?>
+<network-security-config>
+    <base-config cleartextTrafficPermitted="false">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+</network-security-config>
+và khai báo trong AndroidManifest.xml: android:networkSecurityConfig="@xml/network_security_config".
+
+ACCEPTANCE CRITERIA
+
+□ EN/VI có "OWASP MASVS Checklist" (8 nhóm).
+□ network_security_config.xml tồn tại và khai báo trong manifest.
+□ usesCleartextTraffic="false" (mặc định khi có network config).
+□ ./gradlew :app:assembleRelease không lỗi sau khi thêm network config.
+□ Không có cleartext request nào trong logcat.
+text
+
+---
+
+### 🟨 PROMPT-52 — Dependency license audit (P1)
+
+```text
+CONTEXT
+Enterprise compliance yêu cầu audit license của dependencies. Không có → có thể dính GPL/AGPL.
+
+FILES TO UPDATE
+1. `README.md` — thêm section "Dependency License Audit":
+   ```markdown
+   ## Dependency License Audit
+
+   ### Gradle dependencies (main)
+   | Dependency | License | Compatible with Proprietary |
+   |---|---|---|
+   | Kotlin stdlib | Apache-2.0 | ✅ |
+   | Jetpack Compose | Apache-2.0 | ✅ |
+   | Firebase (BOM 35.1.0) | Apache-2.0 | ✅ |
+   | Credential Manager | Apache-2.0 | ✅ |
+   | CameraX | Apache-2.0 | ✅ |
+   | ARCore | Apache-2.0 (SDK) / Google ARCore Terms | ⚠️ SDK, check TOS |
+   | Google Play Services | Google Terms | ⚠️ |
+   | Kotlinx Coroutines | Apache-2.0 | ✅ |
+   | Robolectric (test) | MIT | ✅ |
+   | JUnit 4 (test) | EPL-1.0 | ✅ |
+   | MockK (test) | Apache-2.0 | ✅ |
+   | Turbine (test) | Apache-2.0 | ✅ |
+
+   ### npm dependencies (test)
+   | Dependency | License | Compatible |
+   |---|---|---|
+   | `firebase-admin` | Apache-2.0 | ✅ |
+   | `@firebase/rules-unit-testing` | Apache-2.0 | ✅ |
+
+   ### How to audit
+   Run:
+   ```bash
+   # Gradle
+   ./gradlew :app:dependencies > app-deps.txt
+   ./gradlew :app:licenseReport   # requires com.github.jk1.dependency-license-report plugin
+   # npm
+   npx license-checker --summary
+Add com.github.jk1.dependency-license-report plugin if not present:
+
+kotlin
+plugins {
+    id("com.github.jk1.dependency-license-report") version "2.9"
+}
+Forbidden licenses
+GPL / AGPL / LGPL — do not add.
+
+SSPL — do not add.
+
+Custom commercial — review with legal.
+
+Recommended
+Apache-2.0, MIT, BSD-2/3, ISC.
+
+text
+2. `app/README.md` — bản dịch tương ứng.
+
+ACCEPTANCE CRITERIA
+- [ ] EN/VI có "Dependency License Audit" với ≥ 12 dependencies.
+- [ ] Không có GPL/AGPL dependency.
+- [ ] `./gradlew :app:licenseReport` chạy được (sau khi thêm plugin).
+- [ ] `app-deps.txt` không có GPL/AGPL trong report.
+🟨 PROMPT-53 — isMinifyEnabled = true rollout plan (P1)
+text
+CONTEXT
+`isMinifyEnabled = false` là mặc định an toàn nhưng release APK to hơn và không có R8 obfuscation. Cần rollout plan để bật true sau QA.
+
+FILES TO UPDATE
+1. `README.md` + `app/README.md` — thêm vào Known Limitations:
+   ```markdown
+   - **Release Minification Rollout**: `isMinifyEnabled = false` is kept as safe default. To enable:
+     1. Run `./gradlew :app:assembleRelease` with `isMinifyEnabled = true`.
+     2. Install APK on physical device.
+     3. Sign in with Google (test Credential Manager reflection).
+     4. Open AI Vision (test Firebase AI Logic).
+     5. Open AR Repair (test ARCore reflection).
+     6. Open Offline Sync queue (test Firestore serialization).
+     7. Verify no `ClassNotFoundException` / `NoSuchFieldException` in logcat.
+     8. If crash: add `-keep` rule in `proguard-rules.pro`, rebuild, retest.
+     9. Once green: run full Release QA Test Matrix (Section 5).
+     10. Commit `isMinifyEnabled = true` + updated `proguard-rules.pro`.
+app/proguard-rules.pro — review + thêm (nếu thiếu):
+
+proguard
+# Credential Manager reflection
+-keep class androidx.credentials.** { *; }
+-keep class com.google.android.libraries.identity.googleid.** { *; }
+
+# ARCore reflection
+-keep class com.google.ar.core.** { *; }
+-keep class com.google.ar.** { *; }
+-dontwarn com.google.ar.core.**
+
+# Firebase AI Logic (Gemini streaming)
+-keep class com.google.ai.** { *; }
+-keep class com.google.firebase.ai.** { *; }
+-keepclassmembers class com.google.firebase.ai.** { *; }
+
+# Firestore POJO
+-keep class com.example.data.model.** { *; }
+-keep class com.example.data.sync.SyncOp { *; }
+-keep class com.example.data.iot.SensorReading { *; }
+
+# Kotlin Coroutines volatile fields
+-keepclassmembers class kotlinx.coroutines.** { volatile <fields>; }
+
+# Compose runtime
+-keep class androidx.compose.runtime.** { *; }
+-dontwarn androidx.compose.**
+Tạo app/src/test/java/com/example/ReleaseMinificationSmokeTest.kt (manual, không phải unit test):
+
+Không chạy tự động.
+
+Chỉ là checklist trong comment.
+
+ACCEPTANCE CRITERIA
+
+□ EN/VI có "Release Minification Rollout" (10 bước).
+□ proguard-rules.pro có 6 nhóm keep rules.
+□ Sau khi bật isMinifyEnabled = true, ./gradlew :app:assembleRelease pass.
+□ Release APK < 15 MB (giảm đáng kể so với false).
+□ Không có crash khi test 5 scenario chính.
+text
+
+---
+
+### 🟩 PROMPT-54 — Accessibility (a11y) documentation (P2)
+
+```text
+CONTEXT
+Không có tài liệu Accessibility. Google Play Vitals có thể cảnh báo.
+
+FILES TO UPDATE
+1. `README.md` — thêm section "Accessibility":
+   ```markdown
+   ## Accessibility (a11y)
+
+   ### Implemented
+   - Material 3 color contrast ratios ≥ 4.5:1 (Obsidian/Gold/Crimson theme).
+   - `contentDescription` on all icon buttons (`SignaturePadCanvas`, `SyncStatusBadge`, AR overlay buttons).
+   - Touch targets ≥ 48dp.
+   - TalkBack labels on Compose screens (semantics modifiers).
+   - Font scaling: uses `sp` for text sizes, `dp` for layout (Compose default).
+
+   ### Not implemented (Known Limitations)
+   - Keyboard navigation on all screens.
+   - Screen reader deep-link flows.
+   - High contrast mode (`android:accessibilityFlags`).
+
+   ### Testing
+   - Enable TalkBack: **Settings → Accessibility → TalkBack**.
+   - Enable font size: **Settings → Display → Font size → Largest**.
+   - `adb shell settings put secure enabled_accessibility_services com.google.android.marvin.talkback/com.google.android.marvin.talkback.TalkBackService`.
+app/README.md — bản dịch tương ứng.
+
+Code check — thêm contentDescription cho icon buttons nếu thiếu:
+
+kotlin
+IconButton(onClick = { ... }) {
+    Icon(Icons.Default.Sync, contentDescription = "Đồng bộ hàng đợi")
+}
+ACCEPTANCE CRITERIA
+
+□ EN/VI có "Accessibility" section.
+□ TalkBack đọc được 5 screen chính.
+□ Font size Largest không vỡ layout.
+□ Tất cả icon button có contentDescription.
+text
+
+---
+
+### 🟩 PROMPT-55 — Performance benchmark docs (P2)
+
+```text
+CONTEXT
+Có `baseline-prof.txt` nhưng chưa có docs benchmark cold/warm startup.
+
+FILES TO UPDATE
+1. `README.md` + `app/README.md` — thêm section "Performance":
+   ```markdown
+   ## Performance
+
+   ### Baseline Profile
+   - `app/src/main/baseline-prof.txt` is a placeholder.
+   - Generate real baseline: `./gradlew :baselineprofile:pixel6Api34BenchmarkAndroidTest`.
+   - Save to `app/src/main/baseline-prof.txt`.
+
+   ### Startup Metrics (v7.1.0 baseline)
+   | Metric | Value | Target |
+   |---|---|---|
+   | Cold start (Pixel 6, API 34) | _measure_ | < 1.5s |
+   | Warm start | _measure_ | < 500ms |
+   | Frame drop during scroll | _measure_ | < 5% |
+
+   ### How to measure
+   - Cold start: `adb shell am start -W -n com.aistudio.xsoftcmms.q7v2nm/com.example.MainActivity` (3× take median).
+   - Frame drop: `adb shell dumpsys gfxinfo com.aistudio.xsoftcmms.q7v2nm framestats`.
+   - Macrobenchmark (recommended): add `:baselineprofile` module.
+Bảng cần điền số thực tế sau khi đo.
+
+ACCEPTANCE CRITERIA
+
+□ EN/VI có "Performance" section.
+□ Bảng startup có số thực tế từ am start -W.
+□ Cold start ghi nhận trong README.
+text
+
+---
+
+### 🟩 PROMPT-56 — Analytics / telemetry policy (P2)
+
+```text
+CONTEXT
+Cần policy cho Firebase Analytics (GDPR/CCPA).
+
+FILES TO UPDATE
+1. `README.md` — thêm section "Analytics & Telemetry":
+   ```markdown
+   ## Analytics & Telemetry
+
+   ### Enabled
+   - Firebase Analytics (opt-in on first launch).
+   - Firebase Crashlytics (crash + non-fatal).
+   - Firebase Performance Monitoring (optional, add dependency).
+
+   ### GDPR / CCPA compliance
+   - First-launch consent screen: "Enable analytics to help improve Xsoft CMMS" → [Enable] [Skip].
+   - If skipped: call `FirebaseAnalytics.setAnalyticsCollectionEnabled(false)`.
+   - Store consent in DataStore (`user_consent_analytics`).
+   - Provide opt-out in Settings: **Settings → Privacy → Analytics → Off**.
+
+   ### Data collected
+   - Screen views, session duration, crash reports, device model, OS version.
+   - **No PII**: no email, no user ID, no location.
+
+   ### Code
+   ```kotlin
+   // MainActivity.kt
+   val prefs = remember { DataStore(context) }
+   LaunchedEffect(Unit) {
+       val consented = prefs.analyticsConsent.first()
+       FirebaseAnalytics.getInstance(context).setAnalyticsCollectionEnabled(consented)
+   }
+text
+2. `app/README.md` — bản dịch tương ứng.
+3. Code — thêm `AnalyticsConsentScreen.kt` (nếu chưa có).
+
+ACCEPTANCE CRITERIA
+- [ ] EN/VI có "Analytics & Telemetry" policy.
+- [ ] Có consent screen + opt-out.
+- [ ] `FirebaseAnalytics.setAnalyticsCollectionEnabled` được gọi theo consent.
+- [ ] Không có PII trong event payload.
+🟩 PROMPT-57 — Backup/restore test procedure (P2)
+text
+CONTEXT
+Đã có `backup_rules.xml` + `data_extraction_rules.xml` nhưng chưa có procedure test.
+
+FILES TO UPDATE
+1. `README.md` — thêm section "Backup/Restore Testing":
+   ```markdown
+   ## Backup/Restore Testing
+
+   ### Verify backup exclusion
+   ```bash
+   # Android 11- (API 29-30)
+   adb backup -f backup.ab -apk com.aistudio.xsoftcmms.q7v2nm
+   # Extract backup.ab (use android-backup-extractor)
+   # Verify xsoft_sync_ops.json NOT present
+Android 12+ (API 31+)
+Settings → Google → Backup → Back up now.
+
+Google Drive → Backups → check Xsoft CMMS.
+
+Expected: Backup contains preferences only, NOT xsoft_sync_ops.json or firebase_app_check.xml.
+
+Restore test
+Uninstall app.
+
+Reinstall.
+
+Restore from Google Drive (if applicable).
+
+Verify: pendingCount = 0 (queue not restored), Firebase Auth re-sign-in required.
+
+Failure modes
+If xsoft_sync_ops.json restored → backup_rules not applied → check android:allowBackup="false".
+
+If firebase_app_check.xml restored → token stale → App Check will re-attest on first request.
+
+text
+2. `app/README.md` — bản dịch tương ứng.
+
+ACCEPTANCE CRITERIA
+- [ ] EN/VI có "Backup/Restore Testing".
+- [ ] `adb backup` không chứa `xsoft_sync_ops.json`.
+- [ ] Google Drive backup không leak sensitive files.
+- [ ] Restore test pass.
+🟩 PROMPT-58 — CHANGELOG date fixing (P2)
+text
+CONTEXT
+`CHANGELOG.md` có placeholder `2024-XX-XX` chưa điền.
+
+FILES TO UPDATE
+1. `CHANGELOG.md` — điền ngày thực tế:
+   ```markdown
+   ## [7.1.0] - 2026-12-29
+   ...
+   ## [7.0.0] - 2024-XX-XX   # điền ngày thực tế của v7.0.0
+Cả 2 README — không cần sửa (đã link tới CHANGELOG).
+
+ACCEPTANCE CRITERIA
+
+□ grep "XXXX-XX-XX" CHANGELOG.md không còn kết quả.
+□ Ngày v7.1.0 khớp ngày release thực tế.
+□ Ngày v7.0.0 khớp git tag/commit date.
+text
+
+---
+
+### 🟩 PROMPT-59 — Network Security Config + TLS pinning (P2)
+
+```text
+CONTEXT
+PROMPT-51 thêm `network_security_config.xml` nhưng chưa có TLS pinning (optional).
+
+FILES TO UPDATE
+1. `app/src/main/res/xml/network_security_config.xml` — thêm pinning (optional, comment):
+   ```xml
+   <?xml version="1.0" encoding="utf-8"?>
+   <network-security-config>
+       <base-config cleartextTrafficPermitted="false">
+           <trust-anchors>
+               <certificates src="system" />
+           </trust-anchors>
+       </base-config>
+       <!-- Optional: TLS pinning for Firebase endpoints (rotate certs carefully)
+       <domain-config>
+           <domain includeSubdomains="true">firestore.googleapis.com</domain>
+           <pin-set expiration="2027-12-31">
+               <pin digest="SHA-256">BASE64_PIN_1</pin>
+               <pin digest="SHA-256">BASE64_PIN_2</pin>
+           </pin-set>
+       </domain-config>
+       -->
+   </network-security-config>
+README.md + app/README.md — thêm note:
+
+markdown
+### TLS Pinning (Optional)
+Firebase endpoints are protected by Google-managed CAs. TLS pinning is **not recommended** unless you have a process to rotate pins before expiry. Uncomment the `domain-config` block in `network_security_config.xml` if you need it.
+ACCEPTANCE CRITERIA
+
+□ network_security_config.xml có commented pinning example.
+□ EN/VI có note giải thích tại sao pinning optional.
+□ Không có crash khi thêm config.
+text
+
+---
+
+### 🟩 PROMPT-60 — Version claims verification links (P2)
+
+```text
+CONTEXT
+Requirements claim Gradle 9.3.1, AGP 9.1.1, Kotlin 2.4.21, Firebase BOM 35.1.0 — cần link release note xác minh để reviewer không đặt câu hỏi.
+
+FILES TO UPDATE
+1. `README.md` + `app/README.md` — thêm vào "Verified Versions Note":
+   ```markdown
+   > **Verified Versions Note**: The versions above are exact pinned values verified in this workspace as of `2026-12-29` (`./gradlew --version` build time `2026-01-29`, `gradle/libs.versions.toml`). Release notes:
+   > - Gradle 9.3.1: https://docs.gradle.org/9.3.1/release-notes.html
+   > - AGP 9.1.1: https://developer.android.com/build/releases/past-releases/agp-9-1-0-release-notes
+   > - Kotlin 2.4.21: https://kotlinlang.org/docs/whatsnew24.html
+   > - Firebase BOM 35.1.0: https://firebase.google.com/support/release-notes/android
+   > Do not downgrade without validating compatibility across all plugins.
+ACCEPTANCE CRITERIA
+
+□ EN/VI có 4 link release note.
+□ Link accessible (không 404).
+□ Note có timestamp verification (2026-12-29).
+text
+
+---
+
+### 🟩 PROMPT-61 — Deep links / App Links (nếu cần) (P2)
+
+```text
+CONTEXT
+Không có deep links. Cần nếu muốn mở app từ email/web (ví dụ: link tới WorkOrder).
+
+FILES TO UPDATE (tùy chọn — chỉ làm nếu business cần)
+1. `app/src/main/AndroidManifest.xml` — thêm intent filter:
+   ```xml
+   <activity android:name=".MainActivity">
+       <intent-filter android:autoVerify="true">
+           <action android:name="android.intent.action.VIEW" />
+           <category android:name="android.intent.category.DEFAULT" />
+           <category android:name="android.intent.category.BROWSABLE" />
+           <data android:scheme="https" android:host="xsoftcmms.example.com" />
+       </intent-filter>
+   </activity>
+app/src/main/java/com/example/MainActivity.kt — handle deep link:
+
+kotlin
+override fun onCreate(savedInstanceState: Bundle?) {
+    super.onCreate(savedInstanceState)
+    val deepLink = intent?.data
+    if (deepLink?.host == "xsoftcmms.example.com") {
+        // Route to WorkOrder/Equipment/AR
+    }
+    setContent { CmmsApp(deepLink) }
+}
+README.md + app/README.md — thêm section "Deep Links (Optional)":
+
+markdown
+### Deep Links (Optional)
+To enable App Links, add `assetlinks.json` at `https://xsoftcmms.example.com/.well-known/assetlinks.json` with your release SHA-256. Verify with `adb shell pm get-app-links com.aistudio.xsoftcmms.q7v2nm`.
+ACCEPTANCE CRITERIA
+
+□ EN/VI có "Deep Links (Optional)" section.
+□ Nếu bật: adb shell pm get-app-links com.aistudio.xsoftcmms.q7v2nm trả verified.
+□ assetlinks.json template có sẵn ở docs/assetlinks.json.example.
+text
+
+---
+
+## 4. Checklist nghiệm thu sau khi chạy bộ prompt v7.1.0 (Phase 5)
+
+- [ ] VI không còn bị truncate; Section 5 khôi phục.
+- [ ] EN có Section 5 tương đương.
+- [ ] Coverage overall ≥ 20% line (tăng từ 10.3%).
+- [ ] Coverage data layer ≥ 40% line.
+- [ ] Tổng test ≥ 35 (từ 21).
+- [ ] Crashlytics nhận crash từ thiết bị thật.
+- [ ] Release QA Test Matrix có ≥ 4 devices, ≥ 4 network scenarios.
+- [ ] ADR-0005 shared Firebase risk tồn tại.
+- [ ] Play Data Safety form guidance có Account Deletion.
+- [ ] OWASP MASVS checklist đủ 8 nhóm.
+- [ ] `network_security_config.xml` + `usesCleartextTraffic="false"`.
+- [ ] Dependency license audit có ≥ 12 deps, không GPL.
+- [ ] `isMinifyEnabled = true` rollout plan 10 bước.
+- [ ] Accessibility: TalkBack đọc 5 screen chính.
+- [ ] Performance: cold start < 1.5s.
+- [ ] Analytics consent screen + opt-out.
+- [ ] Backup test: `xsoft_sync_ops.json` không leak.
+- [ ] `CHANGELOG.md` không còn `XXXX-XX-XX`.
+- [ ] `network_security_config.xml` có pinning example commented.
+- [ ] Version claims có 4 link release note.
+
+---
+
+## 5. Tóm tắt ưu tiên
+
+| Ưu tiên | Prompt | Lý do |
+|---|---|---|
+| **P0** | PROMPT-45 | VI bị truncate + mất Section 5 → QA không có checklist |
+| **P1** | PROMPT-46 | Coverage 10.3% → quá thấp, refactor rủi ro |
+| **P1** | PROMPT-47 | Không có Crashlytics → crash prod invisible |
+| **P1** | PROMPT-48 | Không có QA matrix → release không nhất quán |
+| **P1** | PROMPT-49 | Debug + release shared Firebase → security risk |
+| **P1** | PROMPT-50 | Play Data Safety form bắt buộc → không ship được |
+| **P1** | PROMPT-51 | OWASP MASVS → enterprise security audit |
+| **P1** | PROMPT-52 | License audit → GPL/AGPL risk |
+| **P1** | PROMPT-53 | isMinifyEnabled=false → APK to + không obfuscation |
+| **P2** | PROMPT-54 | Accessibility → Play warning |
+| **P2** | PROMPT-55 | Performance docs → không đo baseline |
+| **P2** | PROMPT-56 | Analytics policy → GDPR/CCPA |
+| **P2** | PROMPT-57 | Backup test procedure |
+| **P2** | PROMPT-58 | CHANGELOG date placeholder |
+| **P2** | PROMPT-59 | TLS pinning optional |
+| **P2** | PROMPT-60 | Version verification links |
+| **P2** | PROMPT-61 | Deep links nếu cần |
+
+**Kết luận cuối:** Phase v7.1.0 đã đóng **13/13 prompt trước** và đạt ~95% yêu cầu. Còn **1 gap P0** (VI truncation) và **8 gap P1** (coverage, Crashlytics, QA matrix, shared Firebase, Data Safety, MASVS, license, minify rollout) + **8 gap P2**. Chạy đủ **17 prompt (45–61)**:
+
+- **P0 (1)**: 45 → khôi phục VI + Section 5.
+- **P1 (8)**: 46, 47, 48, 49, 50, 51, 52, 53 → production-ready, security-compliant, Play-submittable.
+- **P2 (8)**: 54, 55, 56, 57, 58, 59, 60, 61 → polish & long-term maintainability.
+
+Sau khi hoàn tất: độ phủ **100%**, sẵn sàng ship Play Store, pass enterprise security audit, và có baseline đo lường để cải thiện liên tục.

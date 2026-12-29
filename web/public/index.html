@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Xsoft CMMS — Cây Sơ đồ Quy trình &amp; RBAC Zero-Trust</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-badge">XC</div>
+      <div>
+        <h1>Xsoft CMMS — Interactive Workflow &amp; RBAC Tree</h1>
+        <p class="subtitle">Kiến trúc Zero-Trust 4 tầng • CSP-Strict DOM + SVG Engine</p>
+      </div>
+    </div>
+    <div class="session-box">
+      <span id="session-status" class="pill pill-muted">Chưa đăng nhập</span>
+      <button id="btn-logout" class="btn btn-ghost hidden" type="button">Đăng xuất</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="toolbar card" aria-label="Thanh công cụ quy trình">
+      <div class="toolbar-row">
+        <div class="field-group">
+          <label for="tree-select">Cây quy trình</label>
+          <select id="tree-select"></select>
+        </div>
+
+        <div class="field-group">
+          <label for="role-preview-select">Xem khóa theo vai trò (chỉ mô phỏng UI)</label>
+          <select id="role-preview-select"></select>
+        </div>
+
+        <div class="tabs" role="tablist" aria-label="Chế độ xem">
+          <button id="tab-diagram" class="tab tab-active" type="button" role="tab" aria-selected="true" data-tab="diagram">Chi tiết sơ đồ</button>
+          <button id="tab-docs" class="tab" type="button" role="tab" aria-selected="false" data-tab="docs">Tài liệu &amp; Form</button>
+          <button id="tab-matrix" class="tab" type="button" role="tab" aria-selected="false" data-tab="matrix">Ma trận RBAC</button>
+        </div>
+      </div>
+
+      <div class="toolbar-row toolbar-actions">
+        <div class="zoom-controls" aria-label="Điều khiển tỷ lệ hiển thị">
+          <button id="btn-zoom-out" class="btn btn-outline" type="button" aria-label="Thu nhỏ">−</button>
+          <span id="zoom-label" class="zoom-label">85%</span>
+          <button id="btn-zoom-in" class="btn btn-outline" type="button" aria-label="Phóng to">+</button>
+          <button id="btn-zoom-fit" class="btn btn-outline" type="button">Fit</button>
+          <button id="btn-zoom-reset" class="btn btn-outline" type="button">1:1</button>
+        </div>
+        <div class="utility-controls">
+          <button id="btn-fullscreen" class="btn btn-outline" type="button">Fullscreen</button>
+          <button id="btn-export-json" class="btn btn-outline" type="button">Export JSON</button>
+          <button id="btn-reset-tree" class="btn btn-danger-outline" type="button">Đặt lại sơ đồ</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="view-diagram" class="card canvas-card">
+      <div class="card-head">
+        <div>
+          <h2 id="tree-title">Đang tải quy trình...</h2>
+          <p id="tree-subtitle" class="muted"></p>
+        </div>
+        <div class="legend">
+          <span class="legend-item"><i class="dot dot-green"></i> Hoàn tất / Đã duyệt</span>
+          <span class="legend-item"><i class="dot dot-amber"></i> Đang mở / Cần hành động</span>
+          <span class="legend-item"><i class="dot dot-slate"></i> Chờ / Nhánh dự phòng</span>
+          <span class="legend-item">🔓 Được phép • 🔒 Bị chặn</span>
+        </div>
+      </div>
+      <div id="diagram-container" class="diagram-scroll" tabindex="0"></div>
+    </section>
+
+    <section id="view-docs" class="card hidden">
+      <h2>Tài liệu &amp; Form chi tiết từng bước</h2>
+      <div id="docs-container" class="table-wrap"></div>
+    </section>
+
+    <section id="view-matrix" class="card hidden">
+      <h2>Bảng Ma trận RBAC (Bước × Vai trò)</h2>
+      <p class="muted">Lưu ý: quyền thực thi thực tế luôn được kiểm tra kép phía server theo Custom Claim đã ký (`RBAC_MATRIX[role]` &amp;&amp; `node.allowedRoles`).</p>
+      <div id="matrix-container" class="table-wrap"></div>
+    </section>
+
+    <section id="inspector-panel" class="card inspector-card">
+      <div class="inspector-head">
+        <div>
+          <span id="inspector-code" class="pill pill-info">Chọn một nút</span>
+          <h3 id="inspector-title">Chi tiết bước quy trình</h3>
+        </div>
+        <a id="inspector-jump" class="btn btn-outline hidden" href="/admin">Mở phân hệ liên quan</a>
+      </div>
+      <p id="inspector-desc" class="muted">Nhấp vào bất kỳ nút nào trên sơ đồ (hoặc nhấn Enter / Space) để xem metadata RBAC và thực hiện phê duyệt.</p>
+      <div id="inspector-meta" class="meta-grid"></div>
+      <div class="inspector-form">
+        <label for="inspector-comment">Ghi chú xử lý</label>
+        <textarea id="inspector-comment" rows="2" placeholder="Nhập lý do phê duyệt hoặc từ chối..."></textarea>
+        <div class="action-buttons">
+          <button id="btn-approve" class="btn btn-primary" type="button">Phê duyệt bước</button>
+          <button id="btn-reject" class="btn btn-danger" type="button">Từ chối / Nhánh hủy</button>
+          <button id="btn-reset-node" class="btn btn-outline" type="button">Đặt lại sơ đồ</button>
+        </div>
+        <p id="action-feedback" class="feedback" role="status" aria-live="polite"></p>
+      </div>
+    </section>
+
+    <nav class="wf-dock" aria-label="Thanh tác vụ nhanh">
+      <button class="dock-btn" type="button" data-dock="discuss">💬 Thảo luận</button>
+      <button class="dock-btn" type="button" data-dock="tasks">✅ Tác vụ</button>
+      <button class="dock-btn" type="button" data-dock="status">🛡 Trạng thái</button>
+      <button class="dock-btn" type="button" data-dock="report">📊 Báo cáo</button>
+      <button class="dock-btn dock-btn-primary" type="button" data-dock="create">＋ Tạo tác vụ mới</button>
+    </nav>
+  </main>
+
+  <div id="node-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="modal-backdrop" id="modal-backdrop"></div>
+    <div class="modal-dialog card">
+      <div class="modal-head">
+        <h3 id="modal-title">Chi tiết nút</h3>
+        <button id="btn-close-modal" class="btn btn-ghost" type="button" aria-label="Đóng">✕</button>
+      </div>
+      <div id="modal-body"></div>
+      <div class="modal-foot">
+        <button id="modal-approve" class="btn btn-primary" type="button">Phê duyệt bước</button>
+        <button id="modal-reject" class="btn btn-danger" type="button">Từ chối / Nhánh hủy</button>
+        <button id="modal-close-secondary" class="btn btn-outline" type="button">Đóng</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="/workflow-tree.js"></script>
+  <script src="/app.js"></script>
+</body>
+</html>
