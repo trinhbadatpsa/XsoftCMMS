@@ -70,11 +70,11 @@
 | `CON-04` | `BLOCKED_CONSOLE` | Firebase Owner | Publish OAuth consent screen (`email`/`profile`/`openid`) | `2h` | External users cannot sign in | **P0** |
 | `CON-05` | `BLOCKED_CONSOLE` | Firebase Owner | Deploy & verify `firestore.rules`, composite indexes, debug tokens | `2h` | Data security / query errors | **P0** |
 | `CON-06` | `BLOCKED_CONSOLE` | Firebase Owner | Align `.env` & `app/google-services.json` with target prod project | `2h` | Wrong backend / dev-prod leak | **P0** |
-| `DOM-01` | `BLOCKED_DOMAIN` | Product / Legal Owner | Host public Privacy Policy at `https://<domain>/privacy` | `4h` | Play Store rejects listing | **P0** |
+| `DOM-01` | `BLOCKED_DOMAIN` | Product / Legal Owner | Host public Privacy Policy at `https://<domain>/privacy` | `1d` | Play Store rejects listing (incl. legal review) | **P0** |
 | `DOM-02` | `BLOCKED_DOMAIN` | Product / Legal Owner | Publish data retention & deletion statement matching app behavior | `2h` | Play Data Safety rejection | **P0** |
 | `DEV-08` | `BLOCKED_DEVICE` | Android Lead | Android Studio Gradle Sync + local `assembleDebug`/`assembleRelease` | `3h` | Release build unverified | **P0** |
 | `DEV-10` | `BLOCKED_DEVICE` | QA Lead | Interactive smoke checks (Sign-In, Ops, Equipment, AI Vision, AR, Sync) | `2d` | Core user journeys untested on hardware | **P0** |
-| `DEV-01` | `BLOCKED_DEVICE` | QA Lead | R8/minify (`isMinifyEnabled = true`) smoke test + Crashlytics mapping | `1d` | Larger APK / unobfuscated code if off | **P1** |
+| `DEV-01` | `BLOCKED_DEVICE` | QA Lead | R8/minify (`isMinifyEnabled = true`) smoke test + Crashlytics mapping | `2d` | Larger APK / unobfuscated code if off | **P1** |
 | `DEV-02` | `BLOCKED_DEVICE` | QA Lead | Release Logcat audit (zero `v/d/i` lines) | `2h` | Potential sensitive log leak | **P1** |
 | `DEV-04` | `BLOCKED_DEVICE` | QA Lead | Replace `6` mockups with live API 34 screenshots | `3h` | Play Store policy requires real screenshots | **P1** |
 | `DEV-06` | `BLOCKED_DEVICE` | Security Owner | `SyncQueueCrypto` OEM keystore QA (API 26/29/33/34) | `1d` | Offline queue encryption disabled (`false`) | **P1** |
@@ -113,6 +113,6 @@
 
 | Path | Blockers Closed | Effort (person-days) | Timeline | Risk | Rollout Condition |
 |---|---|---:|---|---|---|
-| **Path 1 — Fast Ship** | **P0 only** (`CON-02..06`, `DOM-01..02`, `DEV-08`, `DEV-10`) + `DEV-04` (real screenshots for Play listing) | `~4–5 pd` | **`2–3` tuần** | **Cao** (`isMinifyEnabled=false`, no 4-device matrix, no 24h soak, no Play Integrity cutover) | Squash merge → Internal Testing → Closed Testing → Limited Production |
-| **Path 2 — Thorough Ship** | **All P0 + P1 + P2** (`DEV-01..10`, `CON-01..06`, `DOM-01..02`; `DOM-03` optional) | `~15–18 pd` | **`4–6` tuần** | **Thấp** (full 4×4×2×2 matrix, R8 verified, 24h soak, Baseline Profile, Play Integrity) | Full QA sign-off (`QA_DEVICE_REPORT_TEMPLATE.md`) → Production 100% |
-| **Path 3 — Staged Ship (Recommended)** | Week 1–2: P0 → Internal; Week 3–4: P1 (`DEV-01/02/04/06/07`, `CON-01`) → Closed; Week 5–6: P2 (`DEV-03/05/09`) → Open; Week 7–8: Production | `~15–18 pd` (spread) | **`7–8` tuần** | **Rất thấp** (real pilot feedback before R8/encryption/Play Integrity cutover) | Staged Play Console rollout (`10%` → `50%` → `100%`) |
+| **Path 1 — Fast Ship** | **P0 only** (`CON-02..06`, `DOM-01..02`, `DEV-08`, `DEV-10`) + `DEV-04` (real screenshots for Play listing) | **`~6.0 pd`** | **`2–3` tuần** | **Cao** (`isMinifyEnabled=false`, no 4-device matrix, no 24h soak, no Play Integrity cutover) | Squash merge → Internal Testing → Closed Testing → Limited Production |
+| **Path 2 — Thorough Ship** | **All P0 + P1 + P2** (`DEV-01..10`, `CON-01..06`, `DOM-01..02`; `DOM-03` optional) | **`~19.0 pd`** | **`4–6` tuần** | **Thấp** (full 4×4×2×2 matrix, R8 verified, 24h soak, Baseline Profile, Play Integrity) | Full QA sign-off (`QA_DEVICE_REPORT_TEMPLATE.md`) → Production 100% |
+| **Path 3 — Staged Ship (Recommended)** | Week 1–2: P0 → Internal; Week 3–4: P1 (`DEV-01/02/04/06/07`, `CON-01`) → Closed; Week 5–6: P2 (`DEV-03/05/09`) → Open; Week 7–8: Production | **`~19.0 pd`** (spread) | **`7–8` tuần** | **Rất thấp** (real pilot feedback before R8/encryption/Play Integrity cutover) | Staged Play Console rollout (`10%` → `50%` → `100%`) |

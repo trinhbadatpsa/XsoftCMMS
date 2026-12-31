@@ -47,7 +47,7 @@
 ### `BLOCKED_DEVICE` (`10` IDs)
 | ID | Owner | Summary / Criteria | Effort | Dependency |
 |---|---|---|---|---|
-| `DEV-01` | QA Lead | R8/minify (`isMinifyEnabled = true`) + Crashlytics mapping | `1d` | `CON-02`, `DEV-08` |
+| `DEV-01` | QA Lead | R8/minify (`isMinifyEnabled = true`) + Crashlytics mapping | `2d` | `CON-02`, `DEV-08` |
 | `DEV-02` | QA Lead | Release Logcat zero `v/d/i` lines | `2h` | `CON-02`, `DEV-08` |
 | `DEV-03` | Performance Owner | Startup benchmark & real `:baselineprofile` rules | `2d` | `DEV-08` |
 | `DEV-04` | QA Lead | `6` live API 34 screenshots replacing mockups | `3h` | `DEV-08`, `CON-03` |
@@ -71,7 +71,7 @@
 ### `BLOCKED_DOMAIN` (`3` IDs)
 | ID | Owner | Summary / Criteria | Effort | Dependency |
 |---|---|---|---|---|
-| `DOM-01` | Product / Legal Owner | Public Privacy Policy URL (`https://<domain>/privacy`) | `4h` | Publisher domain |
+| `DOM-01` | Product / Legal Owner | Public Privacy Policy URL (`https://<domain>/privacy`, incl. legal review) | `1d` | Publisher domain |
 | `DOM-02` | Product / Legal Owner | Data retention & deletion statement matching `AccountDeletionScreen` | `2h` | `DOM-01` |
 | `DOM-03` | Release / Web Owner | Host `assetlinks.json` at `/.well-known/assetlinks.json` | `2h` | `CON-02`, publisher domain |
 
@@ -94,4 +94,5 @@
 1. **`debug.keystore.base64` tracking note:** The Phase L prompt listed `debug.keystore.base64` as tracked; actual `git ls-files '*debug.keystore*'` is **empty** (both `debug.keystore` and `debug.keystore.base64` are gitignored on disk).
 2. **Code fence count in older docs:** `RELEASE_BLOCKERS.md:83` still cites `24/24` code fences; actual count verified in J2.2 is **`24` top-level (`12` blocks) + `4` indented (`2` blocks) = `28` total (`14` blocks)** on both READMEs.
 3. **Prior `6300/7437` vs live `6299/7437`:** Fixed in K3 across live docs (`README.md`, `app/README.md`, `PROMPTS.md`, `ANDROID_V7_1_0_STATUS.md`); immutable historical reports (`H1–K3`) were left unedited.
-4. **Original `6`-commit history (`b5e7507..d7faa96`):** Permanently lost during the `2026-12-31 08:51 UTC` container reset; branch is now a `2`-commit reconstructed history (`534e096` → `7c0b113`).
+4. **Original `6`-commit history (`b5e7507..d7faa96`):** Permanently lost during the `2026-12-31 08:51 UTC` container reset; branch is now reconstructed (`534e096` → `7c0b113` → `a5ed204`).
+5. **`public/assets/aistudio/` decision (M7 — Option C: `defer`):** Contains `4` tracked non-secret prompt text attachments (`~120 KB`). Kept untouched pending owner decision (retain for provenance vs remove before merging to `main`). Root `.aistudio/` remains untracked.

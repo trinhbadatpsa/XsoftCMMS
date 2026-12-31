@@ -116,6 +116,18 @@ Tracks the engineering prompts executed for v7.1.0 hardening, testing, security,
 | **L4** | Gap analysis (4 groups: `NOT DONE` / `PARTIAL` / `BLOCKED` / `WAIVED` + audit discrepancies) | DONE | `GAP_ANALYSIS.md` |
 | **L5** | Commercial decision (Go/No-Go, Merge/Ship readiness, `MERGE_NOW_SHIP_LATER`, Next Actions) | DONE | `COMMERCIAL_DECISION.md` |
 
+## PROMPT-M1..M7 Traceability
+
+| ID | Scope | Status | Artifact |
+|---|---|---|---|
+| **M1** | `debug.keystore.base64` verify | DONE (**Option A** — docs corrected; file ignored by `.gitignore:12`) | `README.md`, `app/README.md`, `CHANGELOG.md`, `M_REPORT.md` |
+| **M2** | Effort `16.6 pd` verify | DONE (revised to exact **`19.0 pd`**: `DEV` `15.375` + `CON` `2.125` + `DOM` `1.5`; `DEV-01` `1d→2d`, `DOM-01` `4h→1d`) | `COMMERCIAL_READINESS.md`, `COMMERCIAL_DECISION.md`, `GAP_ANALYSIS.md` |
+| **M3** | `COMMERCIAL_READINESS` 6 parts verify | DONE (`17` Play, `9` Firebase, `8` Legal, `19` blockers + `2` waivers, `8` Tech Debt, `3` Paths) | `COMMERCIAL_READINESS.md` |
+| **M4** | `COMMERCIAL_DECISION` detail verify | DONE (`5` parts, K6 `60` errors, `6`-commit rollback note added, `12` Next Actions w/ deadlines) | `COMMERCIAL_DECISION.md` |
+| **M5** | Fence `28` sync | DONE (`PR_BODY`, `README.md:919`, `app/README.md:956`, `GAP_ANALYSIS.md:95`) | `README.md`, `app/README.md` |
+| **M6** | `6299` sync | DONE (live files all `6299`; normalized `CHANGELOG.md`; `6300` only in history notes) | `CHANGELOG.md` |
+| **M7** | `public/assets/aistudio/` decision | DONE (**Option C: `defer`** — `4` non-secret files `~120KB`, owner decides keep/remove) | `GAP_ANALYSIS.md`, `M_REPORT.md` |
+
 ## Verified Baseline Summary (Latest Gradle Run)
 - **Unit & UI Tests:** `215` passed across `50` suites (`0` failures, `0` errors, `0` skipped)
 - **JaCoCo Overall:** `6,299 / 7,437` (**84.7% line**) | `1,611 / 2,525` (**63.8% branch**)

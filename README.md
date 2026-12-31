@@ -107,7 +107,7 @@ Terminal-state protection: `firestore.rules` rejects updates once a `WorkOrder` 
 - `app/google-services.json` — commit only for shared template projects; ignore for private enterprise projects (uncomment the corresponding line in `.gitignore`).
 - Verify `.gitignore` covers: `.env`, `*.jks`, `local.properties`, `*.apk`, `*.aab`, emulator logs, and test reports.
 
-> `debug.keystore.base64` in the repo is a base64-encoded Android debug keystore distributed with the project for deterministic debug signing. Decode with `base64 -d debug.keystore.base64 > debug.keystore`. On your own machine, Android Studio auto-generates `~/.android/debug.keystore`.
+> Android Studio auto-generates `~/.android/debug.keystore`; `debug.keystore.base64` is **not** shipped in this git repo (ignored by `.gitignore:12`). For deterministic debug signing across CI/devices, commit your own `debug.keystore.base64` and un-ignore it in `.gitignore`.
 
 ### Firebase Console Setup (one-time, per project)
 
@@ -123,7 +123,7 @@ Terminal-state protection: `firestore.rules` rejects updates once a `WorkOrder` 
 #### 3. Register SHA-1 / SHA-256 (REQUIRED for Google Sign-In)
 - Get fingerprints from your machine:
   ```bash
-  # Debug (project keystore or ~/.android/debug.keystore)
+  # Debug (~/.android/debug.keystore or your local debug.keystore)
   keytool -list -v -keystore debug.keystore \
     -alias androiddebugkey -storepass android -keypass android
   # Release
@@ -531,10 +531,9 @@ keytool -genkey -v -keystore my-upload-key.jks -alias upload \
   -keyalg RSA -keysize 2048 -validity 10000
 ```
 
-For debug builds, decode the bundled `debug.keystore` or inspect SHA-1 / SHA-256:
+For debug builds, Android Studio auto-generates `~/.android/debug.keystore`. If you maintain your own local `debug.keystore` (not shipped in git), inspect SHA-1 / SHA-256:
 ```bash
-base64 -d debug.keystore.base64 > debug.keystore
-keytool -list -v -keystore debug.keystore -alias androiddebugkey -storepass android -keypass android
+keytool -list -v -keystore ~/.android/debug.keystore -alias androiddebugkey -storepass android -keypass android
 ```
 
 ### Step 5: Build Debug APK
@@ -919,7 +918,7 @@ adb shell pm get-app-links com.aistudio.xsoftcmms.q7v2nm
 - [ ] `BLOCKED_DEVICE` (`DEV-10`, owner: QA Lead) — Backoff: `MAX_SYNC_ATTEMPTS = 5`, delay grows with attempts.
 
 ### Docs & Operations
-- [x] README EN and VI match 100% on `%` tokens, tables (`13`), code fences (`24`), and `docs/*` links (features, `minSdk=26`, `versionName=7.1.0`, tree, tests, Firebase Console Setup, Troubleshooting, Section 5).
+- [x] README EN and VI match 100% on `%` tokens, tables (`13`), code fences (`24 top-level + 4 indented = 28`), and `docs/*` links (features, `minSdk=26`, `versionName=7.1.0`, tree, tests, Firebase Console Setup, Troubleshooting, Section 5).
 - [x] 8 ADR files exist in `docs/adr/`, 6 UI mockups in `docs/screenshots/`, and `docs/assetlinks.json.example`.
 - [x] `FirestoreRulesValidator` only in `app/src/debug/` (absent from release APK).
 - [ ] `BLOCKED_DEVICE` (`DEV-09`, owner: QA Lead) — Localization: language switch in **Settings → Apps → Xsoft CMMS → Language** works (Android 13+).

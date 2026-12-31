@@ -5,7 +5,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 Versioning: [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 
 ## [7.1.0] - 2026-12-30
-> Note: `2026-12-30` (tag day); final PR sign-off completed `2026-12-31`. After a container reset on `2026-12-31 08:51 UTC`, `.git/` was reconstructed as a single commit (`534e096`; original 6 commits lost) and tests/JaCoCo were freshly rebuilt (`50` suites / `215` tests / `6,299/7,437 = 84.7%` line).
+> Note: `2026-12-30` (tag day); final PR sign-off completed `2026-12-31`. After a container reset on `2026-12-31 08:51 UTC`, `.git/` was reconstructed as a single commit (`534e096`; original 6 commits lost) and tests/JaCoCo were freshly rebuilt (`50` suites / `215` tests / `6299/7437 = 84.7%` line). Docs: corrected `debug.keystore.base64` claim (never tracked in git; ignored by `.gitignore:12`).
 ### Added
 - AR Repair Guidance (`ArRepairScreen`, `ArRepairViewModel`, `ArGuidanceService`, `ArAvailability`) with optional ARCore detection and CameraX 2D fallback.
 - `AuthRepository` + `AuthViewModel` using Jetpack Credential Manager (`GetSignInWithGoogleOption`).

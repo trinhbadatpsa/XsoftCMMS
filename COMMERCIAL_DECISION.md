@@ -37,12 +37,12 @@
 ## Phần C — Ship Readiness (Google Play Store Production)
 
 - **Can we ship to Play Store Production right now?** **NO.**
-- **Why NO:** All **`19` hard release blockers** remain OPEN (`DEV-01..10`, `CON-01..06`, `DOM-01..03`). Shipping without `CON-02` (upload keystore), `CON-03/04` (SHA/OAuth), `CON-05/06` (prod Firestore/rules/env), `DOM-01/02` (Privacy Policy/retention), and `DEV-08/10` (signed build + hardware smoke test) is technically blocked or violates Play Store policy.
-- **Estimated Effort to Full Production Readiness (person-days):**
-  - **`BLOCKED_DEVICE` (`DEV-01..10`):** **`~13.5` person-days** (`DEV-07` `5d`, `DEV-03` `2d`, `DEV-05` `2d`, `DEV-10` `2d`, `DEV-01` `1d`, `DEV-06` `1d`, `DEV-02/04/08/09` `~1.4d` total)
-  - **`BLOCKED_CONSOLE` (`CON-01..06`):** **`~2.1` person-days** (`CON-01` `1d`, `CON-02..06` `~9h`)
-  - **`BLOCKED_DOMAIN` (`DOM-01..03`):** **`~1.0` person-day** (`DOM-01` `4h`, `DOM-02` `2h`, `DOM-03` `2h`)
-  - **Total Estimated Effort:** **`~16.6` person-days** (`~7–8` weeks calendar under Staged Ship, or `~4–6` weeks with parallel owners).
+- **Why NO:** All **`19` hard release blockers** remain OPEN (`DEV-01..10`, `CON-01..06`, `DOM-01..03`). Shipping without `CON-02` (upload keystore), `CON-03/04` (SHA/OAuth), `CON-05/06` (prod Firestore/rules/env), `DOM-01/02` (Privacy Policy/retention), and `DEV-08/10` (signed build + hardware smoke test) is technically blocked or violates Play Store policy. Also note history risk: **original `6` commits (`b5e7507..d7faa96`) were lost** in the container reset, so rollback can only revert the whole reconstructed merge commit rather than individual phases.
+- **Estimated Effort to Full Production Readiness (person-days, `1 pd = 8h`, revised in M2):**
+  - **`BLOCKED_DEVICE` (`DEV-01..10`):** **`~15.4` person-days** (`DEV-07` `5d`, `DEV-01` `2d`, `DEV-03` `2d`, `DEV-05` `2d`, `DEV-10` `2d`, `DEV-06` `1d`, `DEV-02` `2h`, `DEV-04` `3h`, `DEV-08` `3h`, `DEV-09` `3h` = `15.375 pd`)
+  - **`BLOCKED_CONSOLE` (`CON-01..06`):** **`~2.1` person-days** (`CON-01` `1d`, `CON-02` `2h`, `CON-03` `1h`, `CON-04` `2h`, `CON-05` `2h`, `CON-06` `2h` = `2.125 pd`)
+  - **`BLOCKED_DOMAIN` (`DOM-01..03`):** **`~1.5` person-days** (`DOM-01` `1d` incl. legal review, `DOM-02` `2h`, `DOM-03` `2h` = `1.500 pd`)
+  - **Total Estimated Effort:** **`19.0` person-days** (`~7–8` weeks calendar under Staged Ship, or `~4–6` weeks with parallel owners).
 
 ---
 
@@ -67,13 +67,13 @@
 | # | Action | Owner | Effort | Blocker | Target |
 |---:|---|---|---|---|---|
 | 1 | Approve squash merge (optionally drop `public/assets/aistudio/`) | Owner | `1h` | — | Week 1 |
-| 2 | Publish Privacy Policy (`https://<domain>/privacy`) & retention statement | Product / Legal | `6h` | `DOM-01`, `DOM-02` | Week 1 |
+| 2 | Publish Privacy Policy (`https://<domain>/privacy`, incl. legal review) & retention statement | Product / Legal | `1.25d` | `DOM-01`, `DOM-02` | Week 1 |
 | 3 | Generate production upload `.jks`, offline backup & CI secrets | Release Engineer | `2h` | `CON-02` | Week 1 |
 | 4 | Align prod Firebase `.env` / `google-services.json`, register SHA-1/256, publish OAuth, deploy rules/indexes | Firebase Owner | `7h` | `CON-03`, `CON-04`, `CON-05`, `CON-06` | Week 1 |
 | 5 | Android Studio Gradle Sync + signed `assembleDebug`/`assembleRelease` | Android Lead | `3h` | `DEV-08` | Week 1 |
 | 6 | Interactive hardware smoke test (Auth, Ops, Equip, AI Vision, AR, Sync) | QA Lead | `2d` | `DEV-10` | Week 2 |
 | 7 | Capture `6` live API 34 screenshots for Play listing | QA Lead | `3h` | `DEV-04` | Week 3 |
-| 8 | R8 minify verification (`isMinifyEnabled = true`) & Release Logcat audit | Android Lead / QA | `1.25d` | `DEV-01`, `DEV-02` | Week 3 |
+| 8 | R8 minify verification (`isMinifyEnabled = true`) & Release Logcat audit | Android Lead / QA | `2.25d` | `DEV-01`, `DEV-02` | Week 3 |
 | 9 | `SyncQueueCrypto` OEM keystore QA & Play Integrity cutover | Security / Firebase | `2d` | `DEV-06`, `CON-01` | Week 4 |
 | 10 | Release QA Test Matrix (`4×4×2×2`) | QA Lead | `5d` | `DEV-07` | Week 4 |
 | 11 | 24h soak test + localization/backup exclusion check | QA Lead | `2.4d` | `DEV-05`, `DEV-09` | Week 5 |

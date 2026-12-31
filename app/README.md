@@ -90,7 +90,7 @@
 - `app/google-services.json` — chỉ giữ trong repo mẫu; với dự án doanh nghiệp riêng tư hãy bỏ comment dòng tương ứng trong `.gitignore`.
 - Xác nhận `.gitignore` đã loại trừ: `.env`, `*.jks`, `local.properties`, `*.apk`, `*.aab`, log emulator và báo cáo test.
 
-> `debug.keystore.base64` trong repo là keystore debug mã hóa base64 phục vụ ký debug nhất quán. Giải mã bằng `base64 -d debug.keystore.base64 > debug.keystore`. Trên máy cá nhân, Android Studio cũng tự tạo `~/.android/debug.keystore`.
+> Android Studio tự tạo `~/.android/debug.keystore`; `debug.keystore.base64` **không** được đính kèm trong git repo này (bị bỏ qua bởi `.gitignore:12`). Nếu cần ký debug nhất quán trên nhiều máy/CI, hãy tự commit `debug.keystore.base64` của đội và bỏ dòng chặn trong `.gitignore`.
 
 ### 1.1. Cấu hình Firebase Console (một lần cho mỗi dự án)
 
@@ -106,7 +106,7 @@
 #### 3. Đăng ký SHA-1 / SHA-256 (BẮT BUỘC cho Google Sign-In)
 - Lấy vân tay từ máy của bạn:
   ```bash
-  # Debug (keystore trong repo hoặc ~/.android/debug.keystore)
+  # Debug (~/.android/debug.keystore hoặc debug.keystore cục bộ)
   keytool -list -v -keystore debug.keystore \
     -alias androiddebugkey -storepass android -keypass android
   # Release
@@ -548,10 +548,9 @@ keytool -genkey -v -keystore my-upload-key.jks -alias upload \
   -keyalg RSA -keysize 2048 -validity 10000
 ```
 
-Với bản Debug, bạn có thể giải mã `debug.keystore` sẵn có hoặc kiểm tra SHA-1 / SHA-256:
+Với bản Debug, Android Studio tự tạo `~/.android/debug.keystore`. Để kiểm tra SHA-1 / SHA-256 trên máy dev (file `debug.keystore.base64` không phát hành trong git):
 ```bash
-base64 -d debug.keystore.base64 > debug.keystore
-keytool -list -v -keystore debug.keystore -alias androiddebugkey -storepass android -keypass android
+keytool -list -v -keystore ~/.android/debug.keystore -alias androiddebugkey -storepass android -keypass android
 ```
 
 ### Bước 5: Build Debug APK
@@ -956,7 +955,7 @@ adb shell pm get-app-links com.aistudio.xsoftcmms.q7v2nm
 - [ ] `BLOCKED_DEVICE` (`DEV-10`, owner: QA Lead) — Backoff: `MAX_SYNC_ATTEMPTS = 5`, delay tăng theo attempts.
 
 ### Tài liệu & Vận hành
-- [x] README EN và VI khớp nhau 100% ở token `%`, bảng (`13`), code fence (`24`) và liên kết `docs/*` (tính năng, `minSdk=26`, `versionName=7.1.0`, cây thư mục, bộ test, Firebase Console Setup, Troubleshooting, Section 5).
+- [x] README EN và VI khớp nhau 100% ở token `%`, bảng (`13`), code fence (`24 top-level + 4 indented = 28`) và liên kết `docs/*` (tính năng, `minSdk=26`, `versionName=7.1.0`, cây thư mục, bộ test, Firebase Console Setup, Troubleshooting, Section 5).
 - [x] 8 file ADR tồn tại trong `docs/adr/`, 6 ảnh UI preview trong `docs/screenshots/` và `docs/assetlinks.json.example`.
 - [x] `FirestoreRulesValidator` chỉ nằm trong `app/src/debug/` (không có trong release APK).
 - [ ] `BLOCKED_DEVICE` (`DEV-09`, owner: QA Lead) — Localization: đổi ngôn ngữ trong **Settings → Apps → Xsoft CMMS → Language** hoạt động (Android 13+).
