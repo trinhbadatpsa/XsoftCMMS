@@ -5,10 +5,17 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import com.example.ar.ArGuidanceEngine
+import com.example.ar.ArTrackingMode
 import com.example.data.model.WorkOrder
 import com.example.ui.theme.XsoftCmmsTheme
+import io.mockk.every
+import io.mockk.mockkObject
+import io.mockk.unmockkObject
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -16,11 +23,22 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [36])
+@Config(sdk = [36], qualifiers = "w412dp-h915dp")
 class ArGuidanceOverlayTest {
 
     @get:Rule
     val composeRule = createComposeRule()
+
+    @Before
+    fun setUp() {
+        mockkObject(ArGuidanceEngine)
+        every { ArGuidanceEngine.detectTrackingMode(any()) } returns ArTrackingMode.FALLBACK_3D_OVERLAY
+    }
+
+    @After
+    fun tearDown() {
+        unmockkObject(ArGuidanceEngine)
+    }
 
     @Test
     fun overlay_navigatesStepsTogglesChecklistAndDismisses() {

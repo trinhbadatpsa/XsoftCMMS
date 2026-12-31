@@ -32,3 +32,9 @@ Implement a zero-dependency pure-Android baseline in v7.1.0 (`com.example.core.r
 ## Revisit Triggers
 - Enterprise customer requires root detection / anti-tamper controls.
 - External penetration test or security audit finding.
+
+## Verification
+- `ResilienceCheckerTest`: **6 tests passing** (non-blocking mode with `RESILIENCE_ENFORCE = false`).
+- Enforcement decision: **decided: off** for v7.1.0 to prevent false-positive lockouts on dev/custom-ROM devices prior to physical QA.
+- Test coverage snapshot: `core/resilience` | 75.9% line | 49.2% branch | 2026-12-30.
+

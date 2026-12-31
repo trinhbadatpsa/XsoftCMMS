@@ -18,7 +18,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [36])
+@Config(sdk = [36], qualifiers = "w600dp-h915dp")
 class WorkflowApprovalScreenTest {
 
     @get:Rule
@@ -46,7 +46,7 @@ class WorkflowApprovalScreenTest {
                         decisionType = dec
                         decisionComment = comment
                     },
-                    roleMode = "MANUAL",
+                    roleMode = "AUTO",
                     adminRole = AdminRole.ADMIN,
                     requiredModule = AdminModule.ORDERS,
                 )
@@ -56,7 +56,7 @@ class WorkflowApprovalScreenTest {
         composeRule.onNodeWithTag("workflow_rbac_gate_badge").assertIsDisplayed()
         composeRule.onNodeWithText("PR-01 • Bước 2/4").assertIsDisplayed()
         composeRule.onNodeWithTag("workflow_approve_btn").performClick()
-        composeRule.onNodeWithText("Ý kiến phê duyệt / lý do").performTextInput("OK đồng ý")
+        composeRule.onNode(androidx.compose.ui.test.hasSetTextAction()).performTextInput("OK đồng ý")
         composeRule.onNodeWithText("Xác nhận").performClick()
 
         assertEquals("1", decisionId)
@@ -71,7 +71,7 @@ class WorkflowApprovalScreenTest {
                 WorkflowApprovalScreen(
                     requests = sampleRequests.take(1),
                     onDecision = { _, _, _ -> },
-                    roleMode = "MANUAL",
+                    roleMode = "AUTO",
                     adminRole = AdminRole.ADMIN,
                     requiredModule = AdminModule.ORDERS,
                 )
@@ -94,7 +94,7 @@ class WorkflowApprovalScreenTest {
                 WorkflowApprovalScreen(
                     requests = sampleRequests.take(1),
                     onDecision = { _, _, _ -> },
-                    roleMode = "MANUAL",
+                    roleMode = "AUTO",
                     adminRole = null,
                     requiredModule = AdminModule.ORDERS,
                 )

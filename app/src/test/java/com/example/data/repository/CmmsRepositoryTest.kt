@@ -23,8 +23,10 @@ import com.google.firebase.firestore.ListenerRegistration
 import com.google.firebase.firestore.Query
 import com.google.firebase.firestore.QuerySnapshot
 import com.google.firebase.firestore.WriteBatch
+import com.google.firebase.firestore.snapshots
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
 import org.junit.Assert.assertFalse
 import io.mockk.every
 import io.mockk.mockk
@@ -526,7 +528,6 @@ class CmmsRepositoryTest {
 
     @Test
     fun observeCollections_sortAndEmitSnapshots() = runTest {
-        val reg = mockk<ListenerRegistration>(relaxed = true)
         val assetSnap = mockk<QuerySnapshot>(relaxed = true)
         val logSnap = mockk<QuerySnapshot>(relaxed = true)
         val woSnap = mockk<QuerySnapshot>(relaxed = true)
@@ -544,27 +545,23 @@ class CmmsRepositoryTest {
             WorkOrder(id = "w1", dueDate = "2026-12-10"),
         )
 
-        every { assetsCol.addSnapshotListener(any<com.google.firebase.firestore.MetadataChanges>(), any<EventListener<QuerySnapshot>>()) } answers {
-            secondArg<EventListener<QuerySnapshot>>().onEvent(assetSnap, null)
-            reg
-        }
-        every { logsCol.addSnapshotListener(any<com.google.firebase.firestore.MetadataChanges>(), any<EventListener<QuerySnapshot>>()) } answers {
-            secondArg<EventListener<QuerySnapshot>>().onEvent(logSnap, null)
-            reg
-        }
-        every { workOrdersCol.addSnapshotListener(any<com.google.firebase.firestore.MetadataChanges>(), any<EventListener<QuerySnapshot>>()) } answers {
-            secondArg<EventListener<QuerySnapshot>>().onEvent(woSnap, null)
-            reg
-        }
+        mockkStatic("com.google.firebase.firestore.FirestoreKt")
+        try {
+            every { assetsCol.snapshots() } returns flowOf(assetSnap)
+            every { logsCol.snapshots() } returns flowOf(logSnap)
+            every { workOrdersCol.snapshots() } returns flowOf(woSnap)
 
-        val assets = repo.observeAssets(uid).first()
-        assertEquals(listOf("1", "2"), assets.map { it.id })
+            val assets = repo.observeAssets(uid).first()
+            assertEquals(listOf("1", "2"), assets.map { it.id })
 
-        val logs = repo.observeOperationLogs(uid).first()
-        assertEquals(listOf("l2", "l1"), logs.map { it.id })
+            val logs = repo.observeOperationLogs(uid).first()
+            assertEquals(listOf("l2", "l1"), logs.map { it.id })
 
-        val wos = repo.observeWorkOrders(uid).first()
-        assertEquals(listOf("w1", "w2"), wos.map { it.id })
-        assertFalse(wos.isEmpty())
+            val wos = repo.observeWorkOrders(uid).first()
+            assertEquals(listOf("w1", "w2"), wos.map { it.id })
+            assertFalse(wos.isEmpty())
+        } finally {
+            unmockkStatic("com.google.firebase.firestore.FirestoreKt")
+        }
     }
 }

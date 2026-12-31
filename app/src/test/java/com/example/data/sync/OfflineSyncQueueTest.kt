@@ -276,6 +276,7 @@ class OfflineSyncQueueTest {
         assertEquals("boom", op.lastError)
     }
 
+    @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
     @Test
     fun `start observes connectivity changes and stop cancels job`() = runTest {
         val onlineFlow = MutableSharedFlow<Boolean>()
@@ -283,11 +284,13 @@ class OfflineSyncQueueTest {
         every { monitor.observeOnlineStatus() } returns onlineFlow
         every { monitor.isCurrentlyOnline() } returns true
 
-        val applied = mutableListOf<String>()
+        val applied = java.util.Collections.synchronizedList(mutableListOf<String>())
+        val firstApplied = kotlinx.coroutines.CompletableDeferred<Unit>()
         val executor = object : SyncOpExecutor {
             override suspend fun fetchRemoteUpdatedAt(collection: String, docId: String): Long? = null
             override suspend fun applyOp(op: SyncOp, resolution: Resolution) {
                 applied.add(op.docId)
+                firstApplied.complete(Unit)
             }
         }
         val queue = OfflineSyncQueue(
@@ -306,14 +309,17 @@ class OfflineSyncQueueTest {
 
         onlineFlow.emit(true)
         runCurrent()
-        assertEquals(listOf("conn1"), applied)
+        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+            kotlinx.coroutines.withTimeout(5_000L) { firstApplied.await() }
+        }
+        assertEquals(listOf("conn1"), applied.toList())
 
         queue.stop()
         queue.enqueue(SyncOp(collection = "assets", docId = "conn2", payload = emptyMap(), op = OpType.UPDATE, enqueuedAt = 20L))
         onlineFlow.emit(false)
         onlineFlow.emit(true)
         runCurrent()
-        assertEquals(listOf("conn1"), applied)
+        assertEquals(listOf("conn1"), applied.toList())
     }
 
     @Test

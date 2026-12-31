@@ -16,3 +16,7 @@ Defer live MQTT client integration and foreground telemetry ingestion. Keep `Fea
 ## Revisit Triggers
 - Dedicated plant-floor MQTT broker with TLS/mTLS client certificates is provisioned.
 - Business requirement confirms mobile technicians need sub-minute live streaming telemetry instead of Cloud Firestore snapshots.
+
+## Test coverage snapshot
+- `data/iot` | 100.0% line | N/A (0 branches) | 2026-12-30
+

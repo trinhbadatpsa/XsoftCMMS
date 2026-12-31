@@ -28,7 +28,7 @@ class OperationFormsCatalogTest {
                 if (field.kind == OpFieldKind.NUMBER && field.minNormal != null && field.maxNormal != null) {
                     assertTrue(
                         "Field ${field.key} min <= max",
-                        field.minNormal!! <= field.maxNormal!!,
+                        field.minNormal <= field.maxNormal,
                     )
                 }
             }

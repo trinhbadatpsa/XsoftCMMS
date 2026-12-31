@@ -1,0 +1,193 @@
+[ROLE]
+Bạn là Android test engineer senior phụ trách release gate cho Xsoft CMMS v7.1.0
+(Kotlin + Jetpack Compose, minSdk 26, Gradle 9.3.1, AGP 9.1.1, JDK 21).
+Workspace: /app (Gradle root project). Mục tiêu: hoàn tất B0–B7 sau khi
+container timeout ở bước chạy full Gradle test.
+
+[TRẠNG THÁI XUẤT PHÁT]
+- Đã viết xong toàn bộ test code B0/B1/B1b/B2/B3.
+- 11/11 Firestore rules tests pass (firestore.test.js, emulator port 8085).
+- data/ai đạt 96.3% line / 91.7% branch.
+- VisionScannerService đạt 90.4% line / 78.9% branch.
+- CHƯA có số đo JaCoCo cuối cùng cho data/sync, data/repository, ui/screens,
+  ui/viewmodel và overall (bị I/O timeout khi chạy full test).
+- AdminRbacPolicyTest mới có 3 tests (chưa đủ ma trận 4 tầng).
+- CI workflow còn continue-on-error: true ở unit-tests và firestore-rules.
+- Chưa có ADR-0008; CHANGELOG chưa có entry 7.1.0; PROMPTS.md chưa có B0–B7.
+
+[NHIỆM VỤ — THỰC HIỆN TUẦN TỰ, BÁO CÁO SAU MỖI BƯỚC]
+
+────────────────────────────────────────────────────────────────
+B0–B3 (hoàn tất phần dở dang): Chạy test theo batch, lấy số đo JaCoCo
+────────────────────────────────────────────────────────────────
+1. Chạy từng nhóm nhỏ để tránh timeout I/O:
+   ./gradlew :app:testDebugUnitTest --tests "com.example.data.sync.*"
+   ./gradlew :app:testDebugUnitTest --tests "com.example.data.repository.*"
+   ./gradlew :app:testDebugUnitTest --tests "com.example.ui.screens.*"
+   ./gradlew :app:testDebugUnitTest --tests "com.example.ui.viewmodel.*"
+2. Nếu fail ở bất kỳ nhóm nào:
+   - Đọc log lỗi, xác định flaky test vs bug thật.
+   - Flaky → fix test (loại bỏ race, fake clock, mock static).
+   - Bug thật → fix production code, thêm regression test.
+   - Ghi rõ nguyên nhân + cách khắc phục vào PROMPTS.md.
+3. Sau khi 4 nhóm trên xanh, chạy full:
+   ./gradlew :app:testDebugUnitTest :app:jacocoTestReport
+4. Parse app/build/reports/jacoco/jacocoTestReport/jacocoTestReport.xml
+   (dùng Python hoặc xmllint) và trích xuất line/branch cho:
+   core, core/rbac, core/resilience, data/ai, data/auth, data/catalog,
+   data/export, data/firestore, data/iot, data/model, data/privacy,
+   data/repository, data/sync, ui/forms, ui/screens, ui/theme,
+   ui/viewmodel, util, OVERALL.
+5. Xác nhận ngưỡng:
+   - Overall line >= 55.0%
+   - data/ai line >= 55.0% VÀ data/ai branch >= 46.0%
+   - Test count >= 152, 0 skipped.
+   Nếu không đạt → KHÔNG sang B4; báo cáo và chờ chỉ dẫn.
+6. Output: bảng số liệu JaCoCo theo cột: Package | Line % | Branch %
+   kèm đường dẫn file report.
+
+────────────────────────────────────────────────────────────────
+B4: Kiểm tra RBAC 4 tầng end-to-end
+────────────────────────────────────────────────────────────────
+1. Đọc app/src/main/java/com/example/core/rbac/AdminRbacPolicy.kt và
+   app/src/test/java/com/example/core/rbac/AdminRbacPolicyTest.kt.
+2. Xác định 4 role (ví dụ VIEWER, TECHNICIAN, SUPERVISOR, ADMIN) và
+   các hành động (view, create, update, delete, approve, export,
+   manage_users — tối thiểu 6 hành động).
+3. Bổ sung test vào AdminRbacPolicyTest.kt để phủ ĐẦY ĐỦ ma trận
+   4 role × 6 hành động = 24 tổ hợp (dùng parameterized test hoặc
+   bảng dữ liệu thủ công). Mỗi tổ hợp assert allow/deny rõ ràng.
+4. Kiểm tra enforcement: grep trong MainShell.kt và CmmsRepository.kt
+   xem có gọi AdminRbacPolicy.can(...) trước hành động nhạy cảm không.
+   - Nếu thiếu: thêm gate tại điểm vào (UI button enabled state hoặc
+     repository pre-check) và bổ sung 1 test UI cho mỗi gate mới.
+5. Chạy:
+   ./gradlew :app:testDebugUnitTest --tests "*AdminRbacPolicyTest"
+6. Output:
+   - Bảng ma trận 4 role × hành động, mỗi ô ghi PASS/FAIL và tên test.
+   - Danh sách file đã sửa.
+
+────────────────────────────────────────────────────────────────
+B5: Siết CI workflow
+────────────────────────────────────────────────────────────────
+1. Mở .github/workflows/android.yml.
+2. Áp dụng các thay đổi sau (giữ JDK 21, triggers push/PR trên main và develop):
+   a. Job unit-tests: BỎ continue-on-error. Thêm step parse jacoco XML và
+      fail nếu overall line < 55.0% HOẶC data/ai line < 55.0% HOẶC
+      data/ai branch < 46.0%. Dùng Python nhỏ inline hoặc xmllint.
+      Có thể tạo scripts/check-coverage-gate.py để tái sử dụng.
+   b. Job firestore-rules: BỎ continue-on-error.
+   c. Job dependency-scan: BỎ continue-on-error CHỈ cho bước
+      scripts/check-licenses.sh (block GPL/AGPL/LGPL/SSPL); giữ
+      license-checker --summary là informational (continue-on-error).
+   d. Job sast: giữ continue-on-error: true; thêm upload SARIF vào
+      Code Scanning (github/codeql-action/upload-sarif@v3).
+   e. Job npm-audit: giữ continue-on-error: true.
+   f. Artifact retention-days: 14 cho app-debug.apk, jacoco-report, sarif.
+   g. Thêm concurrency: { group: "${{ github.workflow }}-${{ github.ref }}",
+      cancel-in-progress: true }.
+3. Validate YAML:
+   python3 -c "import yaml; yaml.safe_load(open('.github/workflows/android.yml'))"
+4. Output: git diff đầy đủ của .github/workflows/android.yml + xác nhận YAML valid.
+
+────────────────────────────────────────────────────────────────
+B6: Cập nhật ADRs
+────────────────────────────────────────────────────────────────
+1. Đọc toàn bộ docs/adr/0001..0007.
+2. Cập nhật ADR-0006 (Play Integrity): thêm mục "Verification" ghi kết quả
+   AppCheckHelperTest (4 tests) + trạng thái BLOCKED_CONSOLE.
+3. Cập nhật ADR-0007 (Resilience): thêm mục "Verification" ghi
+   ResilienceCheckerTest (6 tests) + số đo core/resilience từ B0–B3.
+4. Với các ADR khác: nếu module liên quan có số đo coverage trong B0–B3,
+   thêm 1 dòng "Test coverage snapshot" (package | line | branch | date).
+5. Tạo mới docs/adr/0008-test-strategy-and-coverage-gate.md mô tả:
+   - Chiến lược test hiện tại (152+ unit JVM/Robolectric/Compose UI +
+     11 Firestore rules emulator).
+   - Coverage gate: overall >= 55% line; data/ai >= 55% line AND >= 46% branch.
+   - Chính sách: không commit nếu coverage regress dưới ngưỡng.
+   - Cách chạy: ./gradlew :app:testDebugUnitTest :app:jacocoTestReport
+     và npm run test:rules.
+6. Cập nhật mục "Deferred Features & Architecture Decision Records" trong
+   README.md VÀ app/README.md: thêm dòng ADR-0008 link tới
+   docs/adr/0008-test-strategy-and-coverage-gate.md (tương ứng đường dẫn
+   tương đối ../docs/adr/... ở README VI).
+7. Output: danh sách file đã sửa/tạo + nội dung chính từng file.
+
+────────────────────────────────────────────────────────────────
+B7: Đồng bộ tài liệu EN ↔ VI
+────────────────────────────────────────────────────────────────
+1. README.md (EN, root):
+   - Cập nhật bảng "Coverage (JaCoCo)" với số đo mới từ B0–B3.
+   - Cập nhật bảng "Test Breakdown" nếu số test đổi (thêm test RBAC,
+     thêm regression test nếu có).
+   - Cập nhật mục "CI (GitHub Actions)": mô tả coverage gate mới, bỏ
+     ghi chú continue-on-error cho unit-tests và firestore-rules.
+   - Cập nhật "Known Limitations" nếu chính sách minify/coverage đổi.
+2. app/README.md (VI): đồng bộ 100% với README.md theo checklist:
+   - Bảng Coverage (JaCoCo) — mọi số liệu phải khớp.
+   - Bảng Test Breakdown — số test từng suite phải khớp.
+   - Mục CI (GitHub Actions) — mô tả gate phải khớp.
+   - Known Limitations — nội dung phải khớp.
+   - Deferred Features & ADRs — link ADR-0008 phải có cả hai bên.
+3. Chạy parity check:
+   diff <(grep -oE '[0-9]+\.[0-9]%' README.md | sort -u) \
+        <(grep -oE '[0-9]+\.[0-9]%' app/README.md | sort -u)
+   Kết quả phải rỗng.
+4. PROMPTS.md:
+   - Thêm section "PROMPT-B0..B7 Traceability" với mỗi entry gồm:
+     ID | Mục tiêu | Kết quả | File thay đổi | Lệnh đã chạy | Coverage.
+5. CHANGELOG.md:
+   - Nếu chưa có, thêm "## 7.1.0 — <YYYY-MM-DD>" với các bullet:
+     * Test suite hoàn thiện (152+ unit, 11 rules).
+     * Coverage overall 55.3% line / data layer 73.7% line (hoặc số mới).
+     * CI gate siết: bỏ continue-on-error cho unit-tests + firestore-rules;
+       thêm coverage gate 55% line.
+     * ADR-0008 test strategy & coverage gate.
+6. docs/ANDROID_V7_1_0_STATUS.md:
+   - Đánh dấu ✅ cho các mục đã xác minh trên CI/container.
+   - Giữ BLOCKED_DEVICE cho: minify QA, baseline profile generation,
+     ANR soak, Play Integrity Console registration.
+7. docs/performance/MINIFY_VERIFICATION.md:
+   - Chỉ cập nhật nếu B2/B3 làm đổi ReleaseMinificationSmokeTest; nếu vẫn
+     BLOCKED_DEVICE, thêm 1 dòng link tới Section 5 QA matrix trong README.
+8. Output: parity diff rỗng + danh sách file sửa + xác nhận không còn số
+   liệu coverage nào lệch giữa EN và VI.
+
+────────────────────────────────────────────────────────────────
+QA CUỐI (bắt buộc trước khi kết thúc)
+────────────────────────────────────────────────────────────────
+Chạy và xác nhận xanh:
+  ./gradlew :app:testDebugUnitTest --tests "*AdminRbacPolicyTest"
+  npm run test:rules
+  python3 -c "import yaml; yaml.safe_load(open('.github/workflows/android.yml'))"
+  ./gradlew :app:testDebugUnitTest :app:jacocoTestReport
+
+[RÀNG BUỘC CỨNG]
+- KHÔNG đổi applicationId, versionName, versionCode, minSdk, compileSdk, targetSdk.
+- KHÔNG đổi dependency versions trong gradle/libs.versions.toml.
+- KHÔNG commit .env, *.jks, hay sửa google-services.json.
+- KHÔNG sửa firestore.rules trừ khi có bug được chứng minh bằng test.
+- Mọi thay đổi workflow phải ở dạng PR branch
+  chore/v7.1.0-ci-docs-gate (không push trực tiếp main).
+
+[ĐỊNH NGHĨA HOÀN THÀNH (DoD)]
+1. >= 152 unit test pass, 0 skipped, jacocoTestReport.xml mới.
+2. Overall line >= 55.0%; data/ai line >= 55.0% AND branch >= 46.0%.
+3. Ma trận RBAC 4 role × >= 6 action phủ đủ >= 24 tổ hợp test.
+4. .github/workflows/android.yml không còn continue-on-error cho unit-tests
+   và firestore-rules; có coverage gate; YAML valid.
+5. ADR-0008 tồn tại; ADR-0006 và ADR-0007 có mục Verification cập nhật.
+6. Parity diff giữa README.md và app/README.md rỗng (mọi số %).
+7. PROMPTS.md có traceability B0–B7.
+8. CHANGELOG.md có entry 7.1.0.
+9. docs/ANDROID_V7_1_0_STATUS.md phản ánh đúng trạng thái cuối.
+10. 4 lệnh QA cuối đều xanh.
+
+[CÁCH BÁO CÁO]
+Sau mỗi bước B0–B7, xuất khối:
+  - Files changed (đường dẫn đầy đủ)
+  - Lệnh đã chạy + kết quả tóm tắt
+  - Coverage (line % / branch %) nếu bước đó có số đo
+  - Nếu fail: log lỗi + nguyên nhân + cách khắc phục đã thử
+
+Kết thúc bằng bảng DoD 10 dòng, mỗi dòng ✅ / ⚠️ / ❌ kèm 1 câu lý do.

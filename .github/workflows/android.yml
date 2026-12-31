@@ -6,6 +6,10 @@ on:
   pull_request:
     branches: [main, develop]
 
+concurrency:
+  group: "${{ github.workflow }}-${{ github.ref }}"
+  cancel-in-progress: true
+
 jobs:
   unit-tests:
     name: Unit Tests & Coverage (JVM + Robolectric)
@@ -37,19 +41,26 @@ jobs:
       - name: Generate JaCoCo coverage report
         run: ./gradlew :app:jacocoTestReport --stacktrace
 
+      - name: Enforce JaCoCo coverage gate
+        run: python3 scripts/check-coverage-gate.py app/build/reports/jacoco/jacocoTestReport/jacocoTestReport.xml
+
       - name: Upload test reports
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: test-reports
           path: app/build/reports/tests/testDebugUnitTest/
+          retention-days: 14
 
       - name: Upload coverage report
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: coverage-report
-          path: app/build/reports/jacoco/jacocoTestReport/html/
+          name: jacoco-report
+          path: |
+            app/build/reports/jacoco/jacocoTestReport/html/
+            app/build/reports/jacoco/jacocoTestReport/jacocoTestReport.xml
+          retention-days: 14
 
   debug-apk:
     name: Debug APK Build
@@ -66,8 +77,9 @@ jobs:
         run: ./gradlew :app:assembleDebug --stacktrace
       - uses: actions/upload-artifact@v4
         with:
-          name: app-debug
+          name: app-debug.apk
           path: app/build/outputs/apk/debug/app-debug.apk
+          retention-days: 14
 
   firestore-rules:
     name: Firestore Rules Tests
@@ -91,6 +103,9 @@ jobs:
     name: SAST Scan (Semgrep)
     runs-on: ubuntu-latest
     continue-on-error: true
+    permissions:
+      contents: read
+      security-events: write
     steps:
       - uses: actions/checkout@v4
       - name: Run Semgrep (Kotlin & Android rulesets)
@@ -100,17 +115,22 @@ jobs:
             p/kotlin
             p/android
           generateSarif: "1"
-      - name: Upload Semgrep SARIF
+      - name: Upload Semgrep SARIF to Code Scanning
+        if: always() && hashFiles('semgrep.sarif') != ''
+        uses: github/codeql-action/upload-sarif@v3
+        with:
+          sarif_file: semgrep.sarif
+      - name: Upload Semgrep SARIF artifact
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: semgrep-sarif
+          name: sarif
           path: semgrep.sarif
+          retention-days: 14
 
   dependency-scan:
     name: Dependency & License Scan
     runs-on: ubuntu-latest
-    continue-on-error: true
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -125,7 +145,8 @@ jobs:
         run: ./gradlew :app:dependencies --configuration releaseRuntimeClasspath --no-daemon > app-deps.txt
       - name: Check forbidden licenses (GPL/AGPL/LGPL/SSPL)
         run: bash scripts/check-licenses.sh app-deps.txt
-      - name: Summarize Node licenses
+      - name: Summarize Node licenses (informational)
+        continue-on-error: true
         run: npx --yes license-checker --summary || true
       - name: Upload dependency tree artifact
         if: always()
@@ -133,6 +154,7 @@ jobs:
         with:
           name: dependency-report
           path: app-deps.txt
+          retention-days: 14
 
   npm-audit:
     name: NPM Audit (high+)
@@ -145,4 +167,3 @@ jobs:
           node-version: '20'
       - name: Audit root dependencies
         run: npm audit --audit-level=high
-

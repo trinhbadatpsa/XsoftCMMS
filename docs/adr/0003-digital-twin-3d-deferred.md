@@ -16,3 +16,8 @@ Defer full 3D Digital Twin BIM/CAD rendering. Provide lightweight AR Repair Guid
 ## Revisit Triggers
 - Curated, decimated glTF equipment models (< 5 MB per asset) and on-site ARCore anchor calibration data become available.
 - Target fleet devices standardize on ARCore-certified hardware with sufficient GPU headroom.
+
+## Test coverage snapshot
+- `ar` | 75.2% line | 54.2% branch | 2026-12-30
+- `ui/ar` | 81.5% line | 52.0% branch | 2026-12-30
+

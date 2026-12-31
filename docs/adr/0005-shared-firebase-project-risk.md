@@ -25,3 +25,8 @@ Debug and release builds temporarily share `applicationId = com.aistudio.xsoftcm
 - Production traffic exceeds 100 daily active users.
 - Any unauthorized write or data-leak incident.
 - Enterprise customer onboarding requiring isolated staging/production environments.
+
+## Test coverage snapshot
+- `data/firestore` | 79.0% line | 56.9% branch | 2026-12-30
+- `core/rbac` | 100.0% line | 87.2% branch | 2026-12-30
+

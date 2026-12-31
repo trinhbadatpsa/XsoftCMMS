@@ -6,7 +6,7 @@
 [![Kotlin](https://img.shields.io/badge/Kotlin-2.4.21-purple.svg)](../gradle/libs.versions.toml)
 [![License](https://img.shields.io/badge/license-Proprietary-red.svg)](../LICENSE)
 
-Ứng dụng Android native **Xsoft CMMS** (**Android 8.0+ / API 26+**) được đặt tại module Gradle `/app` (root workspace là Gradle root project của AI Studio) với **55 tệp mã nguồn Kotlin chính + 1 tệp debug-only (`src/debug/`) + 37 tệp unit test (+1 tệp instrumented test mẫu = 94 tổng cộng)**, xây dựng trên Jetpack Compose, Material Design 3, Manual DI (`AppModule`), Firebase Firestore / Auth (Credential Manager) / App Check / AI Logic / Crashlytics / Analytics, Canvas Signature Pad, AR Repair Guidance và hàng đợi đồng bộ ngoại tuyến bền vững.
+Ứng dụng Android native **Xsoft CMMS** (**Android 8.0+ / API 26+**) được đặt tại module Gradle `/app` (root workspace là Gradle root project của AI Studio) với **55 tệp mã nguồn Kotlin chính + 1 tệp debug-only (`src/debug/`) + 51 tệp unit test (+1 tệp instrumented test mẫu = 108 tổng cộng)**, xây dựng trên Jetpack Compose, Material Design 3, Manual DI (`AppModule`), Firebase Firestore / Auth (Credential Manager) / App Check / AI Logic / Crashlytics / Analytics, Canvas Signature Pad, AR Repair Guidance và hàng đợi đồng bộ ngoại tuyến bền vững.
 
 - **Package / Application ID**: `com.aistudio.xsoftcmms.q7v2nm` (`namespace = "com.example"`)
 - **Phiên bản**: `versionName = "7.1.0"`, `versionCode` đọc từ biến môi trường `VERSION_CODE` (mặc định `1`)
@@ -47,13 +47,13 @@
 4. Ghi đè file mockup tương ứng và đổi cột `Trạng thái` thành `Live (YYYY-MM-DD)`.
 
 ### Checklist cập nhật sau QA (Refresh Checklist)
-- [ ] `auth.jpg` — Auth (Google Sign-In) — chụp trên thiết bị API 34
-- [ ] `dashboard.jpg` — Dashboard + Sync Badge
-- [ ] `operations.jpg` — Sổ vận hành (BM.QT.KT.04.03)
-- [ ] `equipment.jpg` — Danh mục thiết bị + nút AR
-- [ ] `ai-vision.jpg` — Camera AI Vision (`CLOUD_PRIMARY`)
-- [ ] `ar-repair.jpg` — AR Repair Guidance
-- [ ] Cập nhật cột `Trạng thái` thành `Live (YYYY-MM-DD)`.
+- [ ] `BLOCKED_DEVICE` (`DEV-04`, owner: QA Lead) — `auth.jpg` — Auth (Google Sign-In) — chụp trên thiết bị API 34 ([`docs/RELEASE_BLOCKERS.md`](../docs/RELEASE_BLOCKERS.md)).
+- [ ] `BLOCKED_DEVICE` (`DEV-04`, owner: QA Lead) — `dashboard.jpg` — Dashboard + Sync Badge ([`docs/RELEASE_BLOCKERS.md`](../docs/RELEASE_BLOCKERS.md)).
+- [ ] `BLOCKED_DEVICE` (`DEV-04`, owner: QA Lead) — `operations.jpg` — Sổ vận hành (BM.QT.KT.04.03) ([`docs/RELEASE_BLOCKERS.md`](../docs/RELEASE_BLOCKERS.md)).
+- [ ] `BLOCKED_DEVICE` (`DEV-04`, owner: QA Lead) — `equipment.jpg` — Danh mục thiết bị + nút AR ([`docs/RELEASE_BLOCKERS.md`](../docs/RELEASE_BLOCKERS.md)).
+- [ ] `BLOCKED_DEVICE` (`DEV-04`, owner: QA Lead) — `ai-vision.jpg` — Camera AI Vision (`CLOUD_PRIMARY`) ([`docs/RELEASE_BLOCKERS.md`](../docs/RELEASE_BLOCKERS.md)).
+- [ ] `BLOCKED_DEVICE` (`DEV-04`, owner: QA Lead) — `ar-repair.jpg` — AR Repair Guidance ([`docs/RELEASE_BLOCKERS.md`](../docs/RELEASE_BLOCKERS.md)).
+- [ ] `BLOCKED_DEVICE` (`DEV-04`, owner: QA Lead) — Cập nhật cột `Trạng thái` thành `Live (YYYY-MM-DD)` ([`docs/play/QA_DEVICE_REPORT_TEMPLATE.md`](../docs/play/QA_DEVICE_REPORT_TEMPLATE.md)).
 
 ---
 
@@ -215,7 +215,7 @@ Nếu thêm data class mới lưu trong Firestore, hãy bổ sung dòng `-keep` 
 - `data/sync/` — `OfflineSyncQueue`, `SyncConflictResolver`
 - `data/iot/` — Stub IoT hoãn triển khai (`FeatureFlags.IOT_ENABLED = false`)
 - `ui/ar/` — `ArRepairScreen`, `ArRepairViewModel`
-- `docs/adr/` — 4 tài liệu ADR (0001–0004)
+- `docs/adr/` — 8 tài liệu ADR (0001–0008)
 - `docs/screenshots/` — 6 ảnh preview giao diện minh họa
 
 ### Cây thư mục đầy đủ
@@ -242,8 +242,9 @@ Nếu thêm data class mới lưu trong Firestore, hãy bổ sung dòng `-keep` 
 ├── firestore.rules                   # Zero-trust per-user rules
 ├── firestore.indexes.json            # Composite indexes
 ├── firestore.test.js                 # Bộ test rules trên emulator (11 test)
-├── PROMPTS.md                        # Nhật ký truy vết prompt (PROMPT-62..75 + A1..A10)
+├── PROMPTS.md                        # Nhật ký truy vết prompt (PROMPT-62..75 + A1..A10 + B0..B7)
 ├── scripts/{check-licenses,check-ct}.sh # Kiểm tra license CI & kiểm tra CT thủ công
+├── scripts/check-coverage-gate.py    # Script kiểm tra ngưỡng độ phủ JaCoCo
 ├── README.md                         # Tài liệu tiếng Anh
 ├── docs/
 │   ├── adr/
@@ -253,7 +254,8 @@ Nếu thêm data class mới lưu trong Firestore, hãy bổ sung dòng `-keep` 
 │   │   ├── 0004-minio-worm-deferred.md
 │   │   ├── 0005-shared-firebase-project-risk.md
 │   │   ├── 0006-play-integrity-migration.md
-│   │   └── 0007-resilience-root-tamper.md
+│   │   ├── 0007-resilience-root-tamper.md
+│   │   └── 0008-test-strategy-and-coverage-gate.md
 │   ├── ANDROID_V7_1_0_STATUS.md      # Trạng thái sẵn sàng phát hành & checklist owner
 │   ├── security/
 │   │   ├── CERTIFICATE_TRANSPARENCY.md # Đánh giá CT & lệnh openssl thủ công
@@ -321,29 +323,35 @@ Nếu thêm data class mới lưu trong Firestore, hãy bổ sung dòng `-keep` 
         │       │   ├── theme/{Color,Theme,Type}.kt
         │       │   └── viewmodel/CmmsViewModel.kt
         │       └── util/{AppLog,ConnectivityMonitor,ImageCompressor}.kt
-        ├── test/java/com/example/    # JUnit + Robolectric + Compose UI + MockK + Turbine (37 tệp: 36 suite / 152 test + 1 checklist thủ công)
+        ├── test/java/com/example/    # JUnit + Robolectric + Compose UI + MockK + Turbine (51 tệp: 50 suite / 215 test + 1 checklist thủ công)
         │   ├── ArGuidanceAndVisionTest.kt
         │   ├── ExampleRobolectricTest.kt
         │   ├── ExampleUnitTest.kt
         │   ├── ReleaseMinificationSmokeTest.kt
         │   ├── ar/ArGuidanceServiceTest.kt
-        │   ├── core/{AppCheckHelperTest,NetworkSecurityConfigTest}.kt
+        │   ├── core/{AppCheckHelperTest,AppModuleTest,NetworkSecurityConfigTest}.kt
         │   ├── core/rbac/AdminRbacPolicyTest.kt
         │   ├── core/resilience/ResilienceCheckerTest.kt
         │   ├── data/ai/{OfflineVisionDefectClassifierTest,ThinkingLevelCompatTest,VisionScannerServiceTest}.kt
         │   ├── data/auth/{AuthRepositoryTest,AuthViewModelTest}.kt
-        │   ├── data/catalog/TechnicalCatalogTest.kt
+        │   ├── data/catalog/{OperationFormsCatalogTest,TechnicalCatalogTest}.kt
         │   ├── data/export/ReportExporterTest.kt
         │   ├── data/firestore/FirestoreErrorsTest.kt
-        │   ├── data/iot/IotGatewayTest.kt
+        │   ├── data/iot/{IotGatewayTest,SensorReadingTest}.kt
         │   ├── data/model/CmmsModelsTest.kt
         │   ├── data/privacy/AnalyticsConsentStoreTest.kt
         │   ├── data/repository/{CmmsRepositoryTest,CmmsRepositoryValidationTest}.kt
         │   ├── data/sync/{OfflineSyncQueueTest,SyncQueueCryptoTest}.kt
+        │   ├── ui/MainShellTest.kt
+        │   ├── ui/ar/{ArRepairScreenTest,ArRepairViewModelTest}.kt
+        │   ├── ui/auth/{AuthHelpersTest,AuthScreenTest}.kt
+        │   ├── ui/components/CmmsComponentsTest.kt
         │   ├── ui/forms/{DynamicFieldComponentsTest,SignaturePadCanvasTest}.kt
         │   ├── ui/screens/{AccountDeletionScreenTest,AnalyticsConsentScreenTest,
-        │   │               CameraAiScreenTest,DashboardScreenTest,EquipmentScreenTest,
-        │   │               MaintenanceScreenTest,OperationsScreenTest}.kt
+        │   │               ArGuidanceOverlayTest,CameraAiScreenTest,CrossAuditScreenTest,
+        │   │               DashboardScreenTest,EquipmentScreenTest,InventoryQuickScreenTest,
+        │   │               MaintenanceScreenTest,OperationsScreenTest,ReportsScreenTest,
+        │   │               WorkflowApprovalScreenTest}.kt
         │   ├── ui/viewmodel/CmmsViewModelTest.kt
         │   └── util/{AppLogTest,ConnectivityMonitorTest,ImageCompressorTest}.kt
         └── androidTest/java/com/example/
@@ -351,89 +359,114 @@ Nếu thêm data class mới lưu trong Firestore, hãy bổ sung dòng `-keep` 
 ```
 
 ### Bộ Test (Test Suite)
-Chạy cục bộ trên JVM bằng JUnit 4, Robolectric (`sdk = [36]`), Compose UI Test (`ui-test-junit4`), `kotlinx-coroutines-test`, MockK và Turbine (**152 unit test & UI test pass qua 36 suite, 0 skip**, kèm 1 tệp checklist R8 thủ công), và **11 test Firestore rules trên emulator** (`firestore.test.js`).
+Chạy cục bộ trên JVM bằng JUnit 4, Robolectric (`sdk = [36]`), Compose UI Test (`ui-test-junit4`), `kotlinx-coroutines-test`, MockK và Turbine (**215 unit test & UI test pass qua 50 suite, 0 skip**, kèm 1 tệp checklist R8 thủ công), và **11 test Firestore rules trên emulator** (`firestore.test.js`).
 
-#### Phân bổ Test (152 tổng cộng)
+#### Phân bổ Test (215 tổng cộng)
 | Tệp | Số test | Phạm vi |
 |---|---|---|
+| `CmmsRepositoryTest` | 17 | CRUD tài sản + biên + `updatedBy`, lọc log, ép trạng thái OPEN, khóa COMPLETED, batch CM, snapshot `observeCollections`, ánh xạ `PERMISSION_DENIED` |
+| `VisionScannerServiceTest` | 16 | `CLOUD_PRIMARY`, `CLOUD_FALLBACK` (429/503/`RESOURCE_EXHAUSTED`/`DEADLINE_EXCEEDED`), 400/401/403/AppCheck không fallback, fail kép, timeout, decode URI/drawable, `scanImagesForForm`, `inspectEquipmentDefect` |
 | `AuthRepositoryTest` | 15 | `currentUser`, `authState` null→user→null (Turbine), `signIn` success/cancel/`ApiException(10)`/cred sai/thiếu Activity, `signOut`, `deleteAccount` và lỗi |
-| `VisionScannerServiceTest` | 15 | `CLOUD_PRIMARY`, `CLOUD_FALLBACK` (429/503/`RESOURCE_EXHAUSTED`/`DEADLINE_EXCEEDED`), 400/401/403/AppCheck không fallback, fail kép, timeout, decode URI/drawable, `scanImagesForForm`, `inspectEquipmentDefect` |
+| `AppCheckHelperTest` | 11 | override debug, mặc định `"recaptcha"`, `"play_integrity"` có project number, fallback khi trống, `ensureAppCheckToken` thành công/lỗi |
+| `OfflineSyncQueueTest` | 11 | enqueue + drain, backoff 5× tới `FAILED`, conflict `SKIP`, resume sau kill, vòng đời `start`/`stop` theo kết nối |
 | `OfflineVisionDefectClassifierTest` | 10 | overheat, corrosion, leak, crack, ưu tiên hỗn hợp overheat+leak, fallback lạ, JSON hỏng một phần, cache hỏng an toàn, giới hạn 15 mục, mẫu WO |
 | `AuthViewModelTest` | 9 | Turbine `Loading`→`Error`/`Success`, throw exception, chặn gọi trùng, hủy, `signOut`, `deleteAccount` |
 | `ConnectivityMonitorTest` | 9 | khởi tạo offline, refresh, register/unregister callback, service null, `awaitOnline`, nhãn transport, `SecurityException` |
-| `CmmsRepositoryTest` | 8 | CRUD tài sản + biên + `updatedBy`, lọc log, ép trạng thái OPEN, khóa COMPLETED, batch CM, ánh xạ `PERMISSION_DENIED` |
+| `AuthHelpersTest` | 7 | nonce Credential Manager, đọc Google ID token, tìm Activity, ánh xạ lỗi |
+| `AdminRbacPolicyTest` | 6 | khớp 1:1 ma trận dùng chung, không leo thang quyền, tóm tắt scope, đủ ma trận 6×8 role×action (48+8 null) & 6×21 role×module (126+21 null) |
 | `ResilienceCheckerTest` | 6 | root/test-keys/mounts/debugger/tamper SHA-256, tín hiệu `NONE`/`MULTIPLE` |
-| `AppCheckHelperTest` | 4 | override debug, mặc định `"recaptcha"`, `"play_integrity"` có project number, fallback khi trống |
+| `SyncQueueCryptoTest` | 5 | mặc định plaintext, round-trip AES-256-GCM, đọc tương thích plaintext cũ, chặn envelope hỏng |
 | `AnalyticsConsentStoreTest` | 4 | mặc định `false`, `setConsent(true/false)`, ghi đồng thời last-wins |
 | `CmmsModelsTest` | 4 | `ScheduleUtils`, `AnomalyEvaluator`, helper `WorkOrder`/enum |
 | `CmmsViewModelTest` | 4 | state khởi tạo, lọc dữ liệu, đánh giá anomaly, chuyển tiếp CRUD |
 | `ImageCompressorTest` | 4 | không upscale, nén ≤1920px, SHA-256 nhất quán, file thiếu |
 | `IotGatewayTest` | 4 | `FeatureFlags.IOT_ENABLED == false`, `DisabledIotGateway`, guard `MqttIotGateway`, `SensorReading` |
-| `OfflineSyncQueueTest` | 4 | enqueue + drain, backoff 5× tới `FAILED`, conflict `SKIP`, resume sau kill |
 | `OperationsScreenTest` | 4 | render biểu mẫu, chuyển tháng, mở dialog quét, ô tìm kiếm |
 | `ThinkingLevelCompatTest` | 4 | `LOW` (0), `MINIMAL` (128), `MEDIUM`/`HIGH`, fallback unknown |
 | `AccountDeletionScreenTest` | 3 | xác nhận thành công, lỗi hiển thị, hủy |
-| `AdminRbacPolicyTest` | 3 | ma trận phân quyền RBAC 4 tầng |
+| `AppModuleTest` | 3 | singleton cùng instance, graph provider non-null, `FeatureFlags` mặc định |
+| `AuthScreenTest` | 3 | nút Google Sign-In, trạng thái loading/lỗi, callback retry |
 | `CameraAiScreenTest` | 3 | render nút thao tác, mẫu gỉ sét, nút tạo WO |
+| `CmmsRepositoryValidationTest` | 3 | `FirestoreRulesValidator` (debug-only), `SyncConflictResolver` |
 | `DashboardScreenTest` | 3 | empty state nạp danh mục, error banner, AI Scan & Export |
 | `EquipmentScreenTest` | 3 | render thiết bị, dialog thêm, nút AR Repair |
 | `MaintenanceScreenTest` | 3 | WO mở & nghiệm thu, WO hoàn thành, dialog tạo WO |
 | `ReportExporterTest` | 3 | xuất CSV/XLSX danh mục thiết bị & BM.QT.KT.04.03 tháng, lỗi FileProvider |
 | `TechnicalCatalogTest` | 3 | 17 hệ thống kỹ thuật, danh mục biểu mẫu, mã không trùng |
+| `WorkflowApprovalScreenTest` | 3 | nút Approve/Return/Reject bị khóa theo RBAC (viewport `w600dp-h915dp`) |
 | `AnalyticsConsentScreenTest` | 2 | Enable → `true`, Skip → `false` |
 | `AppLogTest` | 2 | `v/d/i` chỉ ghi khi debug, `w/e` luôn giữ |
 | `ArGuidanceAndVisionTest` | 2 | điều hướng bước AR, phân loại lỗi offline |
+| `ArGuidanceOverlayTest` | 2 | render overlay fallback 3D & chuyển bước |
 | `ArGuidanceServiceTest` | 2 | nạp `RepairStep` theo `order` + đồng bộ checklist, fallback `ArAvailability` |
-| `CmmsRepositoryValidationTest` | 2 | `FirestoreRulesValidator` (debug-only), `SyncConflictResolver` |
+| `ArRepairScreenTest` | 2 | quyền camera / giao diện fallback & điều khiển bước |
+| `ArRepairViewModelTest` | 2 | chuyển bước phiên AR & callback hoàn tất |
 | `FirestoreErrorsTest` | 2 | ánh xạ mã lỗi, unwrap cause |
+| `InventoryQuickScreenTest` | 2 | render tồn kho nhanh & callback điều chỉnh |
 | `NetworkSecurityConfigTest` | 2 | `cleartextTrafficPermitted="false"`, trust anchor hệ thống |
-| `SyncQueueCryptoTest` | 2 | mặc định plaintext, round-trip AES-256-GCM, đọc tương thích plaintext cũ, chặn envelope hỏng |
+| `OperationFormsCatalogTest` | 2 | cấu trúc danh mục biểu mẫu BM.QT.KT.04.03 & khóa duy nhất |
+| `ReportsScreenTest` | 2 | nút xuất báo cáo & cuộn kỳ (`w412dp-h915dp`) |
+| `CmmsComponentsTest` | 1 | `SyncStatusBadge` & component dùng chung (`w412dp-h1400dp`) |
+| `CrossAuditScreenTest` | 1 | render checklist kiểm tra chéo |
 | `DynamicFieldComponentsTest` | 1 | render toàn bộ 11 kiểu trường động & callback |
-| `SignaturePadCanvasTest` | 1 | thứ tự nét vẽ, undo, clear |
-| `ExampleUnitTest` | 1 | smoke test JVM cơ bản |
 | `ExampleRobolectricTest` | 1 | smoke test Robolectric cơ bản |
+| `ExampleUnitTest` | 1 | smoke test JVM cơ bản |
+| `MainShellTest` | 1 | điều hướng bottom bar & trạng thái shell |
+| `SensorReadingTest` | 1 | kiểm tra hợp lệ & mặc định của `SensorReading` |
+| `SignaturePadCanvasTest` | 1 | thứ tự nét vẽ, undo, clear |
 
 #### Độ phủ (JaCoCo Coverage)
-Chạy `./gradlew :app:jacocoTestReport` → báo cáo HTML tại `app/build/reports/jacoco/jacocoTestReport/html/index.html` và XML tại `app/build/reports/jacoco/jacocoTestReport/jacocoTestReport.xml`. CI tự động tải lên artifact báo cáo độ phủ.
+Chạy `./gradlew :app:jacocoTestReport` → báo cáo HTML tại `app/build/reports/jacoco/jacocoTestReport/html/index.html` và XML tại `app/build/reports/jacoco/jacocoTestReport/jacocoTestReport.xml`. CI kiểm tra gate qua `scripts/check-coverage-gate.py` và tải lên artifact báo cáo HTML + XML (`retention-days: 14`).
 
-**Ngưỡng chất lượng**: **55% line** (gate `data/ai`: `>= 55.0%` line / `>= 46.0%` branch — đã vượt). Toàn bộ số liệu dưới đây dùng thống nhất đơn vị **line** / **branch**.
+**Ngưỡng chất lượng**: **55.0% line** tổng thể (gate `data/ai`: `>= 55.0%` line / `>= 46.0%` branch — đã vượt). Toàn bộ số liệu dưới đây dùng thống nhất đơn vị **line** / **branch**.
 
-**Baseline → Hiện tại (v7.1.0)**: tổng thể tăng từ `10.3% line / 8.7% branch` lên **`55.3% line / 40.2% branch`**. Tầng dữ liệu (`com.example.data.*`) đạt **`73.7% line / 55.7% branch`**.
+**Baseline → Hiện tại (v7.1.0)**: tổng thể tăng từ `10.3% line / 8.7% branch` lên **`84.7% line / 63.8% branch`**. Tầng dữ liệu (`com.example.data.*`) đạt **`91.2% line / 78.6% branch`**.
 
 | Package | Line % | Branch % |
 |---|---|---|
-| `core/rbac` | 100.0% (131/131) | 69.2% (27/39) |
+| `ar` | 75.2% (124/165) | 54.2% (13/24) |
+| `core` | 96.3% (78/81) | 91.7% (33/36) |
+| `core/rbac` | 100.0% (131/131) | 87.2% (34/39) |
 | `core/resilience` | 75.9% (44/58) | 49.2% (32/65) |
-| `core` | 22.2% (18/81) | 33.3% (12/36) |
-| `data/ai` | **67.7% (364/538)** | **56.8% (150/264)** |
+| `data/ai` | **94.2% (507/538)** | **83.3% (220/264)** |
+| `data/ar` | 1.4% (1/71) | 0.0% (0/51) |
 | `data/auth` | 79.4% (77/97) | 66.7% (16/24) |
 | `data/catalog` | 98.5% (193/196) | 100.0% (2/2) |
 | `data/export` | 97.4% (262/269) | 82.1% (87/106) |
 | `data/firestore` | 79.0% (49/62) | 56.9% (29/51) |
 | `data/iot` | 100.0% (11/11) | N/A (0/0) |
-| `data/model` | 98.9% (183/185) | 78.3% (47/60) |
+| `data/model` | 99.5% (184/185) | 78.3% (47/60) |
 | `data/privacy` | 100.0% (13/13) | 100.0% (2/2) |
-| `data/repository` | 59.9% (169/282) | 47.5% (58/122) |
-| `data/sync` | 57.2% (182/318) | 45.6% (52/114) |
-| **Tầng dữ liệu (`com.example.data.*`)** | **73.7% (1504/2042)** | **55.7% (443/796)** |
+| `data/repository` | 94.3% (266/282) | 99.2% (121/122) |
+| `data/sync` | 94.3% (300/318) | 89.5% (102/114) |
+| **Tầng dữ liệu (`com.example.data.*`)** | **91.2% (1863/2042)** | **78.6% (626/796)** |
+| `ui` (`MainShell`) | 73.3% (308/420) | 45.7% (37/81) |
+| `ui/ar` | 81.5% (410/503) | 52.0% (103/198) |
+| `ui/auth` | 95.4% (355/372) | 78.9% (71/90) |
+| `ui/components` | 88.2% (157/178) | 80.8% (21/26) |
 | `ui/forms` | 72.5% (187/258) | 46.2% (54/117) |
-| `ui/screens` | 56.6% (1565/2764) | 34.6% (308/889) |
+| `ui/screens` | 82.2% (2271/2764) | 56.6% (503/889) |
 | `ui/theme` | 100.0% (132/132) | N/A (0/0) |
 | `ui/viewmodel` | 80.1% (125/156) | 33.8% (25/74) |
 | `util` | 98.3% (115/117) | 79.7% (59/74) |
-| **Tổng thể (gồm Compose UI)** | **55.3% (4116/7437)** | **40.2% (1016/2525)** |
+| `root` (`MainActivity`/`Application`) | 0.0% (0/60) | 0.0% (0/16) |
+| **Tổng thể (gồm Compose UI)** | **84.7% (6300/7437)** | **63.8% (1611/2525)** |
 
-Chi tiết `data/ai`: `OfflineVisionDefectClassifier.kt` **100.0% line / 89.5% branch**, `ThinkingLevelCompat.kt` **100.0% line / 100.0% branch**, `VisionResult.kt` **100.0% line**, `VisionScannerService.kt` **47.7% line / 36.7% branch**.
+Chi tiết `data/ai`: `OfflineVisionDefectClassifier.kt` **100.0% line / 89.5% branch**, `ThinkingLevelCompat.kt` **100.0% line / 100.0% branch**, `VisionResult.kt` **100.0% line**, `VisionScannerService.kt` **90.7% line / 78.9% branch**. Chi tiết `core`: `AppModule.kt` **100.0% line**, `AppCheckHelper.kt` **95.6% line / 91.7% branch**.
+
+> Lưu ý: `data/ar` (`ArGuidanceService.kt`) đạt **1.4% line / 0.0% branch** do phiên ARCore không chạy được trong Robolectric; được bao phủ bằng QA AR thủ công trên thiết bị thật (`DEV-10`). Xem [`docs/ANDROID_V7_1_0_STATUS.md`](../docs/ANDROID_V7_1_0_STATUS.md).
 
 ### CI (GitHub Actions)
 Workflow: [`.github/workflows/android.yml`](../.github/workflows/android.yml)
-Tự động chạy trên mỗi push/PR vào `main` hoặc `develop` (JDK 21):
-- Job `unit-tests`: `152` unit test & Compose UI test JVM/Robolectric + JaCoCo coverage + artifact
-- Job `debug-apk`: `:app:assembleDebug` + artifact `app-debug.apk`
-- Job `firestore-rules`: `11` test rules trên emulator cổng `8085`
-- Job `sast` (`continue-on-error: true`): Semgrep `p/kotlin` + `p/android` + artifact SARIF
-- Job `dependency-scan` (`continue-on-error: true`): Cây phụ thuộc Gradle + `scripts/check-licenses.sh` (chặn GPL/AGPL/LGPL/SSPL) + `license-checker --summary`
+Tự động chạy trên mỗi push/PR vào `main` hoặc `develop` (JDK 21, `concurrency` với `cancel-in-progress: true`):
+- Job `unit-tests` (**blocking**): `215` unit test & Compose UI test JVM/Robolectric + JaCoCo coverage + `scripts/check-coverage-gate.py` + upload `test-reports` & `jacoco-report` (`retention-days: 14`)
+- Job `debug-apk`: `:app:assembleDebug` + artifact `app-debug.apk` (`retention-days: 14`)
+- Job `firestore-rules` (**blocking**): `11` test rules trên emulator cổng `8085`
+- Job `sast` (`continue-on-error: true`): Semgrep `p/kotlin` + `p/android` + upload Code Scanning (`github/codeql-action/upload-sarif@v3`) + artifact `sarif` (`retention-days: 14`)
+- Job `dependency-scan` (**blocking bước `scripts/check-licenses.sh`**): Cây phụ thuộc Gradle + `scripts/check-licenses.sh` (chặn GPL/AGPL/LGPL/SSPL) + `license-checker --summary` không chặn + artifact `dependency-report` (`retention-days: 14`)
 - Job `npm-audit` (`continue-on-error: true`): `npm audit --audit-level=high`
+
+> Waiver công cụ local (cloud container): **`CON-07`** (thiếu Semgrep CLI cục bộ; chạy qua CI job `sast` khi push/PR) và **`CON-08`** (thiếu `PyYAML`; xác minh qua `scripts/yaml_sanity.py` + `npx -y yaml-lint`). Xem [`docs/RELEASE_BLOCKERS.md`](../docs/RELEASE_BLOCKERS.md).
 
 #### Dependabot
 [`.github/dependabot.yml`](../.github/dependabot.yml) mở PR hàng tuần cho:
@@ -451,6 +484,7 @@ Tự động chạy trên mỗi push/PR vào `main` hoặc `develop` (JDK 21):
 - [ADR-0005: Shared Firebase Project for Debug and Release](../docs/adr/0005-shared-firebase-project-risk.md)
 - [ADR-0006: Migrate App Check from Recaptcha to Play Integrity](../docs/adr/0006-play-integrity-migration.md)
 - [ADR-0007: Resilience — Root Detection and Anti-Tamper](../docs/adr/0007-resilience-root-tamper.md)
+- [ADR-0008: Test Strategy and Coverage Gate](../docs/adr/0008-test-strategy-and-coverage-gate.md)
 
 ## Hạn chế đã biết (Known Limitations)
 - **Phiên bản Android tối thiểu**: Android 8.0 (API 26) trở lên.
@@ -565,15 +599,18 @@ npm run test:rules
 - Mẫu ghi chú phát hành (Release notes template): [`docs/play/RELEASE_NOTES_v7.1.0.md`](../docs/play/RELEASE_NOTES_v7.1.0.md)
 
 ### Checklist Triển khai Firebase Console (Firebase Deployment Checklist)
-Trước khi phát hành APK:
-- [ ] `firebase deploy --only firestore:rules,firestore:indexes` thành công.
-- [ ] Rules trên Console khớp `firestore.rules` (kiểm tra bằng `firebase firestore:rules:get`).
-- [ ] Composite indexes đã dựng xong (Firebase Console → Firestore → Indexes → tất cả **Enabled**).
-- [ ] App Check providers đã bật cho Firestore và AI Logic (Debug cho dev, `RecaptchaAppCheckProviderFactory` / tùy chọn Play Integrity cho release).
-- [ ] Debug token đã đăng ký cho máy dev (Firebase Console → App Check → Manage debug tokens).
-- [ ] OAuth consent screen cho Google Sign-In đã phát hành.
-- [ ] Đã đăng ký SHA-1 và SHA-256 cho cả debug và release keystore.
-- [ ] `app/google-services.json` khớp dự án Firebase hiện hành.
+Trước khi phát hành APK (xem [`docs/RELEASE_BLOCKERS.md`](../docs/RELEASE_BLOCKERS.md)):
+
+| Hạng mục | Owner / Evidence / Status |
+|---|---|
+| - [ ] `firebase deploy --only firestore:rules,firestore:indexes` thành công. | Firebase Owner / `firestore.rules`, `firestore.indexes.json` / `BLOCKED_CONSOLE` (`CON-05`) |
+| - [ ] Rules trên Console khớp `firestore.rules` (kiểm tra bằng `firebase firestore:rules:get`). | Firebase Owner / Console diff output / `BLOCKED_CONSOLE` (`CON-05`) |
+| - [ ] Composite indexes đã dựng xong (Firebase Console → Firestore → Indexes → tất cả **Enabled**). | Firebase Owner / Ảnh chụp Console / `BLOCKED_CONSOLE` (`CON-05`) |
+| - [ ] App Check providers đã bật cho Firestore và AI Logic (Debug cho dev, `RecaptchaAppCheckProviderFactory` / tùy chọn Play Integrity cho release). | Firebase Owner / [ADR-0006](../docs/adr/0006-play-integrity-migration.md) / `BLOCKED_CONSOLE` (`CON-01`) |
+| - [ ] Debug token đã đăng ký cho máy dev (Firebase Console → App Check → Manage debug tokens). | Firebase Owner / Danh sách debug token / `BLOCKED_CONSOLE` (`CON-05`) |
+| - [ ] OAuth consent screen cho Google Sign-In đã phát hành. | Firebase Owner / Cloud Console OAuth screen / `BLOCKED_CONSOLE` (`CON-04`) |
+| - [ ] Đã đăng ký SHA-1 và SHA-256 cho cả debug và release keystore. | Firebase Owner / `keytool -list -v` + Console fingerprints / `BLOCKED_CONSOLE` (`CON-03`) |
+| - [ ] `app/google-services.json` khớp dự án Firebase hiện hành. | Firebase Owner / [ADR-0005](../docs/adr/0005-shared-firebase-project-risk.md) / `BLOCKED_CONSOLE` (`CON-06`) |
 
 ---
 
@@ -661,9 +698,9 @@ Trước khi phát hành APK:
 | Release | `com.aistudio.xsoftcmms.q7v2nm` | Firebase prod; `BuildConfig.IS_DEBUG == false`; `isMinifyEnabled = false` |
 
 ### Nghiệm thu (Sign-Off)
-- [ ] Tất cả dòng ma trận đều pass.
-- [ ] Không có crash Crashlytics trong 24h soak test.
-- [ ] Không có ANR mới trên Play Vitals.
+- [ ] `BLOCKED_DEVICE` (`DEV-07`, owner: QA Lead) — Tất cả dòng ma trận đều pass ([`docs/play/QA_DEVICE_REPORT_TEMPLATE.md`](../docs/play/QA_DEVICE_REPORT_TEMPLATE.md)).
+- [ ] `BLOCKED_DEVICE` (`DEV-05`, owner: QA Lead) — Không có crash Crashlytics trong 24h soak test (`scripts/qa-device-checklist.sh soak --duration 24h`).
+- [ ] `BLOCKED_DEVICE` (`DEV-05`, owner: QA Lead) — Không có ANR mới trên Play Vitals ([`docs/RELEASE_BLOCKERS.md`](../docs/RELEASE_BLOCKERS.md)).
 
 ---
 
@@ -689,8 +726,8 @@ Trước khi phát hành APK:
 
 ### Hạng mục bắt buộc (kiểm tra trước khi submit)
 - [x] Màn hình **Xóa tài khoản** trong ứng dụng (`AccountDeletionScreen` + `AuthViewModel.deleteAccount()`).
-- [ ] Xuất bản URL Chính sách quyền riêng tư công khai.
-- [ ] Công bố thời gian lưu trữ dữ liệu.
+- [ ] `BLOCKED_DOMAIN` (`DOM-01`) — URL Chính sách quyền riêng tư công khai — owner: Product / Legal Owner — criteria: hosted `https://<domain>/privacy` + liên kết từ mục About trong app ([`docs/RELEASE_BLOCKERS.md`](../docs/RELEASE_BLOCKERS.md)).
+- [ ] `BLOCKED_DOMAIN` (`DOM-02`) — Công bố thời gian lưu trữ dữ liệu — owner: Product / Legal Owner — criteria: tài liệu hóa trong Privacy Policy + biểu mẫu Play Console ([`docs/RELEASE_BLOCKERS.md`](../docs/RELEASE_BLOCKERS.md)).
 
 ---
 
@@ -699,7 +736,8 @@ Trước khi phát hành APK:
 ### MASVS-STORAGE
 - [x] Không có secrets trong SharedPreferences/log/mã nguồn.
 - [x] `.env` đã loại trừ trong `.gitignore`.
-- [x] Đã đánh giá & triển khai mã hóa opt-in AES-256-GCM cho `xsoft_sync_ops.json` (`SyncQueueCrypto`, mặc định `SYNC_QUEUE_ENCRYPTED = false`; QA keystore thiết bị thật còn pending — xem [`docs/security/SYNC_QUEUE_ENCRYPTION.md`](../docs/security/SYNC_QUEUE_ENCRYPTION.md)).
+- [x] Đã đánh giá & triển khai mã hóa opt-in AES-256-GCM cho `xsoft_sync_ops.json` (`SyncQueueCrypto`, mặc định `SYNC_QUEUE_ENCRYPTED = false` — xem [`docs/security/SYNC_QUEUE_ENCRYPTION.md`](../docs/security/SYNC_QUEUE_ENCRYPTION.md)).
+- [ ] `BLOCKED_DEVICE` (`DEV-06`, owner: Security Owner) — QA keystore OEM cho `SyncQueueCrypto` (`SYNC_QUEUE_ENCRYPTED = true` trên API 26/29/33/34, không phát sinh `KeyPermanentlyInvalidatedException`).
 - [x] App Check token do Firebase SDK quản lý.
 
 ### MASVS-CRYPTO
@@ -721,19 +759,19 @@ Trước khi phát hành APK:
 ### MASVS-PLATFORM
 - [x] `allowBackup="false"` kèm quy tắc loại trừ tệp nhạy cảm.
 - [x] `FileProvider` (`file_paths.xml`) giới hạn phạm vi chia sẻ.
-- [ ] Xác minh App Links nếu bật (`assetlinks.json`).
+- [ ] `BLOCKED_DOMAIN` (`DOM-03`, owner: Release / Web Owner) — Xác minh App Links nếu bật (`assetlinks.json`) tại `https://<domain>/.well-known/assetlinks.json` (xem [`docs/assetlinks.json.example`](../docs/assetlinks.json.example) & [`docs/RELEASE_BLOCKERS.md`](../docs/RELEASE_BLOCKERS.md)).
 - [x] Không dùng `WebView` thiếu kiểm soát.
 
 ### MASVS-CODE
-- [ ] Bật `isMinifyEnabled = true` sau QA (hiện đang `false` — xem lộ trình ở trên).
+- [ ] `BLOCKED_DEVICE` (`DEV-01`, owner: QA Lead) — Bật `isMinifyEnabled = true` cho release sau QA — criteria: smoke test release pass không có `ClassNotFoundException` / `NoSuchFieldException` (xem [`docs/performance/MINIFY_VERIFICATION.md`](../docs/performance/MINIFY_VERIFICATION.md)).
 - [x] `debuggable false` ở bản release.
-- [ ] Verbose logs: đã chuyển sang `AppLog` (static DONE); xác minh Logcat bản Release trên thiết bị thật đang **BLOCKED_DEVICE** (xem [`docs/performance/MINIFY_VERIFICATION.md`](../docs/performance/MINIFY_VERIFICATION.md)).
+- [ ] `BLOCKED_DEVICE` (`DEV-02`, owner: QA Lead) — Verbose logs: đã chuyển sang `AppLog` (static DONE); xác minh Logcat bản Release trên thiết bị thật (`zero v/d/i lines`) — xem [`docs/performance/MINIFY_VERIFICATION.md`](../docs/performance/MINIFY_VERIFICATION.md).
 - [x] Không có `WebView.setJavaScriptEnabled(true)`.
 
 ### MASVS-RESILIENCE
 - [x] Đã triển khai heuristic phát hiện root (mặc định không chặn `RESILIENCE_ENFORCE = false` — xem [ADR-0007](../docs/adr/0007-resilience-root-tamper.md)).
 - [x] Đã triển khai kiểm tra chữ ký anti-tamper (`BuildConfig.EXPECTED_CERT_SHA256` từ env, mặc định không chặn — xem [ADR-0007](../docs/adr/0007-resilience-root-tamper.md)).
-- [ ] Chuyển App Check sang Play Integrity API (code prep DONE qua `FeatureFlags.APP_CHECK_PROVIDER`; đăng ký Console đang **BLOCKED_CONSOLE** — xem [ADR-0006](../docs/adr/0006-play-integrity-migration.md)).
+- [ ] `BLOCKED_CONSOLE` (`CON-01`, owner: Firebase Owner) — Chuyển App Check sang Play Integrity API (code prep DONE qua `FeatureFlags.APP_CHECK_PROVIDER`; chờ đăng ký SHA-256 & Cloud project number trên Console — xem [ADR-0006](../docs/adr/0006-play-integrity-migration.md)).
 
 ### MASVS-PRIVACY
 - [x] Xin quyền camera đúng thời điểm sử dụng.
@@ -875,51 +913,52 @@ adb shell pm get-app-links com.aistudio.xsoftcmms.q7v2nm
 ## 5. Checklist Nghiệm thu Ứng dụng Android trên Thiết bị Thật
 
 ### Build & Test
-- [ ] Android Studio Ladybug+ → Gradle Sync không lỗi.
-- [ ] `.env` (từ `.env.example`) và `app/google-services.json` hợp lệ.
-- [ ] `./gradlew --version` trả về Gradle `9.3.1` + JDK 17/21.
-- [x] `./gradlew :app:testDebugUnitTest` — **152 test pass (36 suite, 0 skip)**.
-- [x] `./gradlew :app:jacocoTestReport` → báo cáo HTML/XML tồn tại (**`55.3%` line tổng thể / `73.7%` line tầng dữ liệu** — xem mục 5.1).
-- [ ] `./gradlew :app:assembleDebug` → `app/build/outputs/apk/debug/app-debug.apk`.
-- [ ] `./gradlew :app:assembleRelease` với `VERSION_CODE`/`KEYSTORE_PATH`/`STORE_PASSWORD`/`KEY_PASSWORD` → APK ký đúng alias `upload`.
+- [ ] `BLOCKED_DEVICE` (`DEV-08`, owner: Android Lead) — Android Studio Ladybug+ → Gradle Sync không lỗi.
+- [ ] `BLOCKED_CONSOLE` (`CON-06`, owner: Firebase Owner) — `.env` (từ `.env.example`) và `app/google-services.json` hợp lệ cho dự án Firebase đích.
+- [x] `./gradlew --version` trả về Gradle `9.3.1` + JDK 17/21.
+- [x] `./gradlew :app:testDebugUnitTest` — **215 test pass (50 suite, 0 skip)**.
+- [x] `./gradlew :app:jacocoTestReport` → báo cáo HTML/XML tồn tại (**`84.7%` line tổng thể / `91.2%` line tầng dữ liệu** — xem mục 5.1).
+- [ ] `BLOCKED_DEVICE` (`DEV-08`, owner: Android Lead) — `./gradlew :app:assembleDebug` → `app/build/outputs/apk/debug/app-debug.apk`.
+- [ ] `BLOCKED_CONSOLE` (`CON-02`, owner: Release Engineer) — `./gradlew :app:assembleRelease` với `VERSION_CODE`/`KEYSTORE_PATH`/`STORE_PASSWORD`/`KEY_PASSWORD` → APK ký đúng alias `upload`.
 - [x] `npm run test:rules` → **11 test Firestore rules pass** (port 8085).
-- [x] `firebase deploy --only firestore:rules,firestore:indexes` thành công.
+- [ ] `BLOCKED_CONSOLE` (`CON-05`, owner: Firebase Owner) — `firebase deploy --only firestore:rules,firestore:indexes` đã xác minh trên Console (test rules local pass; chưa có log deploy trong workspace).
 
-### 5.1. Trạng thái Coverage (baseline 10.3% → 55.3% line tổng thể / 73.7% line tầng dữ liệu)
+### 5.1. Trạng thái Coverage (baseline 10.3% line / 8.7% branch → 84.7% line / 63.8% branch tổng thể; 91.2% line tầng dữ liệu)
 - [x] Xem `app/build/reports/jacoco/jacocoTestReport/html/index.html`.
-- [x] Vượt gate `data/ai` (`>= 55.0%` line / `>= 46.0%` branch): **`67.7%` line / `56.8%` branch**.
-- [x] Đã bổ sung suite cho `data/model` (`98.9%` line), `data/catalog` (`98.5%` line), `data/export` (`97.4%` line), `data/iot` (`100.0%` line), `ui/viewmodel` (`80.1%` line), `ui/forms` (`72.5%` line), `core/resilience` (`75.9%` line), `core/rbac` (`100.0%` line), `util` (`98.3%` line).
-- [ ] Không commit khi coverage giảm dưới ngưỡng `55%` line. Xem [`docs/ANDROID_V7_1_0_STATUS.md`](../docs/ANDROID_V7_1_0_STATUS.md) và [`PROMPTS.md`](../PROMPTS.md).
+- [x] Vượt gate `data/ai` (`>= 55.0%` line / `>= 46.0%` branch): **`94.2%` line / `83.3%` branch**.
+- [x] Đã xác minh suite cho `core` (`96.3%` line), `core/rbac` (`100.0%` line), `core/resilience` (`75.9%` line), `data/model` (`99.5%` line), `data/catalog` (`98.5%` line), `data/export` (`97.4%` line), `data/iot` (`100.0%` line), `data/repository` (`94.3%` line), `data/sync` (`94.3%` line), `ui/viewmodel` (`80.1%` line), `ui/forms` (`72.5%` line), `ui/screens` (`82.2%` line), `util` (`98.3%` line).
+- [x] Không commit khi coverage giảm dưới ngưỡng `55.0%` line (CI enforce qua `scripts/check-coverage-gate.py`). Xem [`docs/ANDROID_V7_1_0_STATUS.md`](../docs/ANDROID_V7_1_0_STATUS.md) và [`PROMPTS.md`](../PROMPTS.md).
 
 ### Tính năng trên thiết bị (Android 8.0+ / API 26+)
-- [ ] Google Sign-In qua Credential Manager → vào `MainShell`, Firestore có `users/{uid}.lastLoginAt`.
-- [ ] Dashboard hiển thị các hệ thống kỹ thuật + KPI realtime.
-- [ ] Operations Logbook: tạo phiếu `BM.QT.KT.04.03`, đánh giá ngưỡng anomaly, chữ ký `SignaturePadCanvas`.
-- [ ] Equipment Register: CRUD đầy đủ; nút mở AR Repair.
-- [ ] Maintenance: tạo PM/CM/Inspection; `COMPLETED` khóa terminal state; cập nhật asset tự động.
-- [ ] AI Vision:
-  - [ ] Online → `VisionResult.source = CLOUD_PRIMARY` (model `gemini-4-hydrogen`, `ThinkingLevel.LOW`).
-  - [ ] Giả lập primary fail → `source = CLOUD_FALLBACK` (model `gemini-3.5-flash-lite`, `ThinkingLevel.MINIMAL`).
-  - [ ] Tắt mạng → `source = LOCAL` (offline classifier).
-  - [ ] App Check token thiếu → UI báo `AppCheckException`.
-- [ ] Reports / Inventory / Cross Audit / Workflow Approval: mở và export được `BM.QT.KT.04.03`.
-- [ ] Hộp thoại đồng ý Analytics, công tắc bật/tắt và màn hình Xóa tài khoản hoạt động đúng.
+- [ ] `BLOCKED_DEVICE` (`DEV-10`, owner: QA Lead) — Google Sign-In qua Credential Manager → vào `MainShell`, Firestore có `users/{uid}.lastLoginAt`.
+- [ ] `BLOCKED_DEVICE` (`DEV-10`, owner: QA Lead) — Dashboard hiển thị các hệ thống kỹ thuật + KPI realtime.
+- [ ] `BLOCKED_DEVICE` (`DEV-10`, owner: QA Lead) — Operations Logbook: tạo phiếu `BM.QT.KT.04.03`, đánh giá ngưỡng anomaly, chữ ký `SignaturePadCanvas`.
+- [ ] `BLOCKED_DEVICE` (`DEV-10`, owner: QA Lead) — Equipment Register: CRUD đầy đủ; nút mở AR Repair.
+- [ ] `BLOCKED_DEVICE` (`DEV-10`, owner: QA Lead) — Maintenance: tạo PM/CM/Inspection; `COMPLETED` khóa terminal state; cập nhật asset tự động.
+- [ ] `BLOCKED_DEVICE` (`DEV-10`, owner: QA Lead) — AI Vision:
+  - [ ] `BLOCKED_DEVICE` (`DEV-10`, owner: QA Lead) — Online → `VisionResult.source = CLOUD_PRIMARY` (model `gemini-4-hydrogen`, `ThinkingLevel.LOW`).
+  - [ ] `BLOCKED_DEVICE` (`DEV-10`, owner: QA Lead) — Giả lập primary fail → `source = CLOUD_FALLBACK` (model `gemini-3.5-flash-lite`, `ThinkingLevel.MINIMAL`).
+  - [ ] `BLOCKED_DEVICE` (`DEV-10`, owner: QA Lead) — Tắt mạng → `source = LOCAL` (offline classifier).
+  - [ ] `BLOCKED_DEVICE` (`DEV-10`, owner: QA Lead) — App Check token thiếu → UI báo `AppCheckException`.
+- [ ] `BLOCKED_DEVICE` (`DEV-10`, owner: QA Lead) — Reports / Inventory / Cross Audit / Workflow Approval: mở và export được `BM.QT.KT.04.03`.
+- [ ] `BLOCKED_DEVICE` (`DEV-10`, owner: QA Lead) — Hộp thoại đồng ý Analytics, công tắc bật/tắt và màn hình Xóa tài khoản hoạt động đúng.
 
 ### AR Repair Guidance
-- [ ] Thiết bị ARCore → overlay AR với anchor `RepairStep`, đổi bước cập nhật.
-- [ ] Thiết bị không ARCore / từ chối camera → fallback CameraX 2D preview.
-- [ ] Hoàn tất bước có `checklistItemId` → WorkOrder checklist cập nhật trên Firestore.
+- [ ] `BLOCKED_DEVICE` (`DEV-10`, owner: QA Lead) — Thiết bị ARCore → overlay AR với anchor `RepairStep`, đổi bước cập nhật.
+- [ ] `BLOCKED_DEVICE` (`DEV-10`, owner: QA Lead) — Thiết bị không ARCore / từ chối camera → fallback CameraX 2D preview.
+- [ ] `BLOCKED_DEVICE` (`DEV-10`, owner: QA Lead) — Hoàn tất bước có `checklistItemId` → WorkOrder checklist cập nhật trên Firestore.
 
 ### Offline Sync
-- [ ] Mất mạng → hàng đợi ghi vào `xsoft_sync_ops.json`, `SyncStatusBadge` tăng `pendingCount`.
-- [ ] Có mạng → tự drain, `pendingCount` về `0`.
-- [ ] Kill app giữa drain → mở lại vẫn giữ `pendingCount` đúng và drain tiếp.
-- [ ] Conflict: server `updatedAt` mới hơn → skip theo `SyncConflictResolver`.
-- [ ] Backoff: `MAX_SYNC_ATTEMPTS = 5`, delay tăng theo attempts.
+- [ ] `BLOCKED_DEVICE` (`DEV-10`, owner: QA Lead) — Mất mạng → hàng đợi ghi vào `xsoft_sync_ops.json`, `SyncStatusBadge` tăng `pendingCount`.
+- [ ] `BLOCKED_DEVICE` (`DEV-10`, owner: QA Lead) — Có mạng → tự drain, `pendingCount` về `0`.
+- [ ] `BLOCKED_DEVICE` (`DEV-10`, owner: QA Lead) — Kill app giữa drain → mở lại vẫn giữ `pendingCount` đúng và drain tiếp.
+- [ ] `BLOCKED_DEVICE` (`DEV-10`, owner: QA Lead) — Conflict: server `updatedAt` mới hơn → skip theo `SyncConflictResolver`.
+- [ ] `BLOCKED_DEVICE` (`DEV-10`, owner: QA Lead) — Backoff: `MAX_SYNC_ATTEMPTS = 5`, delay tăng theo attempts.
 
 ### Tài liệu & Vận hành
-- [ ] README EN và VI khớp nhau 100% (tính năng, `minSdk=26`, `versionName=7.1.0`, cây thư mục, bộ test, Firebase Console Setup, Troubleshooting, Section 5).
-- [ ] 7 file ADR tồn tại trong `docs/adr/`, 6 ảnh UI preview trong `docs/screenshots/` và `docs/assetlinks.json.example`.
-- [ ] `FirestoreRulesValidator` chỉ nằm trong `app/src/debug/` (không có trong release APK).
-- [ ] Localization: đổi ngôn ngữ trong **Settings → Apps → Xsoft CMMS → Language** hoạt động (Android 13+).
-- [ ] Backup rules: `adb backup -f backup.ab -apk com.aistudio.xsoftcmms.q7v2nm` không chứa `xsoft_sync_ops.json`.
+- [x] README EN và VI khớp nhau 100% ở token `%`, bảng (`13`), code fence (`24`) và liên kết `docs/*` (tính năng, `minSdk=26`, `versionName=7.1.0`, cây thư mục, bộ test, Firebase Console Setup, Troubleshooting, Section 5).
+- [x] 8 file ADR tồn tại trong `docs/adr/`, 6 ảnh UI preview trong `docs/screenshots/` và `docs/assetlinks.json.example`.
+- [x] `FirestoreRulesValidator` chỉ nằm trong `app/src/debug/` (không có trong release APK).
+- [ ] `BLOCKED_DEVICE` (`DEV-09`, owner: QA Lead) — Localization: đổi ngôn ngữ trong **Settings → Apps → Xsoft CMMS → Language** hoạt động (Android 13+).
+- [ ] `BLOCKED_DEVICE` (`DEV-09`, owner: QA Lead) — Backup rules: `adb backup -f backup.ab -apk com.aistudio.xsoftcmms.q7v2nm` không chứa `xsoft_sync_ops.json`.
+- [ ] `BLOCKED_DEVICE` (`DEV-03`, owner: Performance Owner) — Benchmark khởi động & Baseline Profile: cold start `< 1.5s`, warm start `< 500ms`, frame drop `< 5%`, rule `:baselineprofile` thật đã commit vào `app/src/main/baseline-prof.txt`.

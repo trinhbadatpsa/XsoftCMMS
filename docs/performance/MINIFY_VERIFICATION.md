@@ -19,6 +19,8 @@ This build environment has no physical Android device, no ADB access, and no rel
 | Offline Sync (`xsoft_sync_ops.json`) | Pending device run | Verify JSON serialization round-trip |
 | Crashlytics + mapping upload | Pending device run | Verify `mapping.txt` deobfuscates stack traces |
 
+See also the full **Release QA Test Matrix** (Section 5) in [`README.md`](../../README.md#release-qa-test-matrix).
+
 ## Verbose logs (MASVS-CODE, Task A4)
 Static review completed for `android.util.Log.*` across `app/src/main/java`. Sensitive auth/sync/app-check paths now route through `com.example.util.AppLog` (`v/d/i` gated on `BuildConfig.DEBUG`; `w/e` preserved for diagnostics without dumping credentials/PII).
 

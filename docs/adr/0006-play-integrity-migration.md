@@ -28,3 +28,9 @@ Keep `FeatureFlags.APP_CHECK_PROVIDER = "recaptcha"` as the safe default for v7.
 - Google deprecates Recaptcha App Check for Android.
 - Enterprise customer requires Play Integrity attestation.
 - Any App Check bypass incident.
+
+## Verification
+- `AppCheckHelperTest`: **11 tests passing** (covering debug, recaptcha, play_integrity, missing/blank siteKey fallback, token fetch valid/blank/error/cancellation, and `configureAppCheck`).
+- Console registration (`play_integrity` SHA-256 + Cloud project number): **BLOCKED_CONSOLE**.
+- Test coverage snapshot: `core` | 96.3% line | 91.7% branch | 2026-12-30 (`AppCheckHelper.kt`: 95.6% line / 91.7% branch).
+

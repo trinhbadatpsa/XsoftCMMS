@@ -6,7 +6,7 @@
 [![Kotlin](https://img.shields.io/badge/Kotlin-2.4.21-purple.svg)](gradle/libs.versions.toml)
 [![License](https://img.shields.io/badge/license-Proprietary-red.svg)](LICENSE)
 
-Native Android (**Kotlin + Jetpack Compose + Material 3**, **Android 8.0+ / API 26+**) CMMS application rewritten and hardened from the imported `trinhbadatpsa/XsoftCMMS` repository. Contains **55 main Kotlin source files + 1 debug-only file (`src/debug/`) + 37 unit test files (+1 instrumented test template = 94 total)**.
+Native Android (**Kotlin + Jetpack Compose + Material 3**, **Android 8.0+ / API 26+**) CMMS application rewritten and hardened from the imported `trinhbadatpsa/XsoftCMMS` repository. Contains **55 main Kotlin source files + 1 debug-only file (`src/debug/`) + 51 unit test files (+1 instrumented test template = 108 total)**.
 
 - **Package / Application ID**: `com.aistudio.xsoftcmms.q7v2nm` (`namespace = "com.example"`)
 - **SDK**: `compileSdk = 36`, `targetSdk = 36`, `minSdk = 26` (Android 8.0+)
@@ -46,13 +46,13 @@ Native Android (**Kotlin + Jetpack Compose + Material 3**, **Android 8.0+ / API 
 4. Replace the corresponding mockup file and update `Status` to `Live (YYYY-MM-DD)`.
 
 ### Refresh Checklist (after QA)
-- [ ] `auth.jpg` — Auth (Google Sign-In) — capture on API 34 device
-- [ ] `dashboard.jpg` — Dashboard + Sync Badge
-- [ ] `operations.jpg` — Operations Logbook (BM.QT.KT.04.03)
-- [ ] `equipment.jpg` — Equipment Register + AR button
-- [ ] `ai-vision.jpg` — AI Vision Scanner (`CLOUD_PRIMARY`)
-- [ ] `ar-repair.jpg` — AR Repair Guidance
-- [ ] Update `Status` column to `Live (YYYY-MM-DD)`.
+- [ ] `BLOCKED_DEVICE` (`DEV-04`, owner: QA Lead) — `auth.jpg` — Auth (Google Sign-In) — capture on API 34 device ([`docs/RELEASE_BLOCKERS.md`](docs/RELEASE_BLOCKERS.md)).
+- [ ] `BLOCKED_DEVICE` (`DEV-04`, owner: QA Lead) — `dashboard.jpg` — Dashboard + Sync Badge ([`docs/RELEASE_BLOCKERS.md`](docs/RELEASE_BLOCKERS.md)).
+- [ ] `BLOCKED_DEVICE` (`DEV-04`, owner: QA Lead) — `operations.jpg` — Operations Logbook (BM.QT.KT.04.03) ([`docs/RELEASE_BLOCKERS.md`](docs/RELEASE_BLOCKERS.md)).
+- [ ] `BLOCKED_DEVICE` (`DEV-04`, owner: QA Lead) — `equipment.jpg` — Equipment Register + AR button ([`docs/RELEASE_BLOCKERS.md`](docs/RELEASE_BLOCKERS.md)).
+- [ ] `BLOCKED_DEVICE` (`DEV-04`, owner: QA Lead) — `ai-vision.jpg` — AI Vision Scanner (`CLOUD_PRIMARY`) ([`docs/RELEASE_BLOCKERS.md`](docs/RELEASE_BLOCKERS.md)).
+- [ ] `BLOCKED_DEVICE` (`DEV-04`, owner: QA Lead) — `ar-repair.jpg` — AR Repair Guidance ([`docs/RELEASE_BLOCKERS.md`](docs/RELEASE_BLOCKERS.md)).
+- [ ] `BLOCKED_DEVICE` (`DEV-04`, owner: QA Lead) — Update `Status` column to `Live (YYYY-MM-DD)` ([`docs/play/QA_DEVICE_REPORT_TEMPLATE.md`](docs/play/QA_DEVICE_REPORT_TEMPLATE.md)).
 
 ## Features Ported
 - **Google Sign-In & Cloud Sync**: Jetpack Credential Manager (`GetSignInWithGoogleOption`) via `AuthRepository` / `AuthViewModel` backed by Cloud Firestore (provisioned custom named database with zero-trust per-user security rules and `updatedBy` stamping).
@@ -229,8 +229,9 @@ If you add a new data class stored in Firestore, add a `-keep` rule for its pack
 ├── firestore.rules                   # Zero-trust per-user rules
 ├── firestore.indexes.json            # Composite indexes
 ├── firestore.test.js                 # Firestore emulator rules test suite (11 tests)
-├── PROMPTS.md                        # Prompt traceability log (PROMPT-62..75 + A1..A10)
+├── PROMPTS.md                        # Prompt traceability log (PROMPT-62..75 + A1..A10 + B0..B7)
 ├── scripts/{check-licenses,check-ct}.sh # CI license check & manual CT verification script
+├── scripts/check-coverage-gate.py    # JaCoCo coverage gate enforcement script
 ├── README.md                         # English documentation (this file)
 ├── docs/
 │   ├── adr/
@@ -240,7 +241,8 @@ If you add a new data class stored in Firestore, add a `-keep` rule for its pack
 │   │   ├── 0004-minio-worm-deferred.md
 │   │   ├── 0005-shared-firebase-project-risk.md
 │   │   ├── 0006-play-integrity-migration.md
-│   │   └── 0007-resilience-root-tamper.md
+│   │   ├── 0007-resilience-root-tamper.md
+│   │   └── 0008-test-strategy-and-coverage-gate.md
 │   ├── ANDROID_V7_1_0_STATUS.md      # Release readiness status & owner checklist
 │   ├── security/
 │   │   ├── CERTIFICATE_TRANSPARENCY.md # CT posture & manual openssl verification
@@ -308,29 +310,35 @@ If you add a new data class stored in Firestore, add a `-keep` rule for its pack
         │       │   ├── theme/{Color,Theme,Type}.kt
         │       │   └── viewmodel/CmmsViewModel.kt
         │       └── util/{AppLog,ConnectivityMonitor,ImageCompressor}.kt
-        ├── test/java/com/example/    # JUnit + Robolectric + Compose UI + MockK + Turbine (37 files: 36 suites / 152 tests + 1 manual checklist)
+        ├── test/java/com/example/    # JUnit + Robolectric + Compose UI + MockK + Turbine (51 files: 50 suites / 215 tests + 1 manual checklist)
         │   ├── ArGuidanceAndVisionTest.kt
         │   ├── ExampleRobolectricTest.kt
         │   ├── ExampleUnitTest.kt
         │   ├── ReleaseMinificationSmokeTest.kt
         │   ├── ar/ArGuidanceServiceTest.kt
-        │   ├── core/{AppCheckHelperTest,NetworkSecurityConfigTest}.kt
+        │   ├── core/{AppCheckHelperTest,AppModuleTest,NetworkSecurityConfigTest}.kt
         │   ├── core/rbac/AdminRbacPolicyTest.kt
         │   ├── core/resilience/ResilienceCheckerTest.kt
         │   ├── data/ai/{OfflineVisionDefectClassifierTest,ThinkingLevelCompatTest,VisionScannerServiceTest}.kt
         │   ├── data/auth/{AuthRepositoryTest,AuthViewModelTest}.kt
-        │   ├── data/catalog/TechnicalCatalogTest.kt
+        │   ├── data/catalog/{OperationFormsCatalogTest,TechnicalCatalogTest}.kt
         │   ├── data/export/ReportExporterTest.kt
         │   ├── data/firestore/FirestoreErrorsTest.kt
-        │   ├── data/iot/IotGatewayTest.kt
+        │   ├── data/iot/{IotGatewayTest,SensorReadingTest}.kt
         │   ├── data/model/CmmsModelsTest.kt
         │   ├── data/privacy/AnalyticsConsentStoreTest.kt
         │   ├── data/repository/{CmmsRepositoryTest,CmmsRepositoryValidationTest}.kt
         │   ├── data/sync/{OfflineSyncQueueTest,SyncQueueCryptoTest}.kt
+        │   ├── ui/MainShellTest.kt
+        │   ├── ui/ar/{ArRepairScreenTest,ArRepairViewModelTest}.kt
+        │   ├── ui/auth/{AuthHelpersTest,AuthScreenTest}.kt
+        │   ├── ui/components/CmmsComponentsTest.kt
         │   ├── ui/forms/{DynamicFieldComponentsTest,SignaturePadCanvasTest}.kt
         │   ├── ui/screens/{AccountDeletionScreenTest,AnalyticsConsentScreenTest,
-        │   │               CameraAiScreenTest,DashboardScreenTest,EquipmentScreenTest,
-        │   │               MaintenanceScreenTest,OperationsScreenTest}.kt
+        │   │               ArGuidanceOverlayTest,CameraAiScreenTest,CrossAuditScreenTest,
+        │   │               DashboardScreenTest,EquipmentScreenTest,InventoryQuickScreenTest,
+        │   │               MaintenanceScreenTest,OperationsScreenTest,ReportsScreenTest,
+        │   │               WorkflowApprovalScreenTest}.kt
         │   ├── ui/viewmodel/CmmsViewModelTest.kt
         │   └── util/{AppLogTest,ConnectivityMonitorTest,ImageCompressorTest}.kt
         └── androidTest/java/com/example/
@@ -338,89 +346,114 @@ If you add a new data class stored in Firestore, add a `-keep` rule for its pack
 ```
 
 ## Test Suite
-Runs on the local JVM with JUnit 4, Robolectric (`sdk = [36]`), Compose UI Test (`ui-test-junit4`), `kotlinx-coroutines-test`, MockK, and Turbine (**152 unit & UI tests passing across 36 suites, 0 skipped**, plus 1 manual R8 checklist file), and **11 Firestore emulator rules tests** (`firestore.test.js`).
+Runs on the local JVM with JUnit 4, Robolectric (`sdk = [36]`), Compose UI Test (`ui-test-junit4`), `kotlinx-coroutines-test`, MockK, and Turbine (**215 unit & UI tests passing across 50 suites, 0 skipped**, plus 1 manual R8 checklist file), and **11 Firestore emulator rules tests** (`firestore.test.js`).
 
-### Test Breakdown (152 total)
+### Test Breakdown (215 total)
 | File | Tests | Scope |
 |---|---|---|
+| `CmmsRepositoryTest` | 17 | asset CRUD + bounds + `updatedBy`, log sanitization, WO open force, completed lock, CM batch completion, `observeCollections` snapshots, `PERMISSION_DENIED` |
+| `VisionScannerServiceTest` | 16 | `CLOUD_PRIMARY`, `CLOUD_FALLBACK` (429/503/`RESOURCE_EXHAUSTED`/`DEADLINE_EXCEEDED`), 400/401/403/AppCheck non-fallback, dual fail, timeout, URI/drawable decode, `scanImagesForForm`, `inspectEquipmentDefect` |
 | `AuthRepositoryTest` | 15 | `currentUser`, `authState` null→user→null (Turbine), `signIn` success/cancel/`ApiException(10)`/invalid cred/missing Activity, `signOut`, `deleteAccount` success & failures |
-| `VisionScannerServiceTest` | 15 | `CLOUD_PRIMARY`, `CLOUD_FALLBACK` (429/503/`RESOURCE_EXHAUSTED`/`DEADLINE_EXCEEDED`), 400/401/403/AppCheck non-fallback, dual fail, timeout, URI/drawable decode, `scanImagesForForm`, `inspectEquipmentDefect` |
+| `AppCheckHelperTest` | 11 | debug override, `"recaptcha"` default, `"play_integrity"` with project number, fallback when missing, `ensureAppCheckToken` success/failure |
+| `OfflineSyncQueueTest` | 11 | enqueue + drain, backoff 5× to `FAILED`, conflict `SKIP`, resume after kill, connectivity `start`/`stop` lifecycle |
 | `OfflineVisionDefectClassifierTest` | 10 | overheat, corrosion, leak, crack, mixed overheat+leak priority, unknown fallback, partial corrupt JSON, corrupt cache safety, 15-item cap, WO template mapping |
 | `AuthViewModelTest` | 9 | Turbine `Loading`→`Error`/`Success`, thrown exception, duplicate-call guard, cancellation, `signOut`, `deleteAccount` |
 | `ConnectivityMonitorTest` | 9 | initial offline, refresh, callback transitions, null service, `awaitOnline`, transport labels, `SecurityException` fallback |
-| `CmmsRepositoryTest` | 8 | asset CRUD + bounds + `updatedBy`, log sanitization, WO open force, completed lock, CM batch completion, `PERMISSION_DENIED` |
+| `AuthHelpersTest` | 7 | Credential Manager nonce, Google ID token parsing, activity lookup, error mapping |
+| `AdminRbacPolicyTest` | 6 | 1:1 shared matrix check, non-escalation, scope summary, full 6×8 role×action (48+8 null) & 6×21 role×module (126+21 null) matrix |
 | `ResilienceCheckerTest` | 6 | root/test-keys/mounts/debugger/tamper SHA-256 checks, `NONE`/`MULTIPLE` signals |
-| `AppCheckHelperTest` | 4 | debug override, `"recaptcha"` default, `"play_integrity"` with project number, fallback when missing |
+| `SyncQueueCryptoTest` | 5 | plaintext default, AES-256-GCM envelope round-trip, legacy plaintext read, corrupt rejection |
 | `AnalyticsConsentStoreTest` | 4 | defaults `false`, `setConsent(true/false)`, concurrent last-wins |
 | `CmmsModelsTest` | 4 | `ScheduleUtils`, `AnomalyEvaluator`, `WorkOrder`/enum helpers |
 | `CmmsViewModelTest` | 4 | initial state, filtering, anomaly handling, CRUD forwarding |
 | `ImageCompressorTest` | 4 | no-upscale, scale-down ≤1920px, deterministic SHA-256, missing file |
 | `IotGatewayTest` | 4 | `FeatureFlags.IOT_ENABLED == false`, `DisabledIotGateway`, `MqttIotGateway` guard, `SensorReading` |
-| `OfflineSyncQueueTest` | 4 | enqueue + drain, backoff 5× to `FAILED`, conflict `SKIP`, resume after kill |
 | `OperationsScreenTest` | 4 | active form render, month shifts, scanner dialog, search input |
 | `ThinkingLevelCompatTest` | 4 | `LOW` (0), `MINIMAL` (128), `MEDIUM`/`HIGH`, unknown fallback |
 | `AccountDeletionScreenTest` | 3 | confirm success, failure error display, cancel callback |
-| `AdminRbacPolicyTest` | 3 | 4-tier RBAC matrix & permission guard checks |
+| `AppModuleTest` | 3 | singleton identity, non-null provider graph, default `FeatureFlags` |
+| `AuthScreenTest` | 3 | Google Sign-In button, loading/error states, retry callback |
 | `CameraAiScreenTest` | 3 | screen & buttons, offline rust sample card, create WO callback |
+| `CmmsRepositoryValidationTest` | 3 | debug-only `FirestoreRulesValidator`, `SyncConflictResolver` |
 | `DashboardScreenTest` | 3 | empty state seed button, error banner, AI scan & export callbacks |
 | `EquipmentScreenTest` | 3 | list item render, add dialog trigger, AR repair callback |
 | `MaintenanceScreenTest` | 3 | open WO complete, completed state label, new WO dialog |
 | `ReportExporterTest` | 3 | CSV/XLSX asset register & BM.QT.KT.04.03 month export, FileProvider failure |
 | `TechnicalCatalogTest` | 3 | 17 technical systems, forms catalog, unique codes |
+| `WorkflowApprovalScreenTest` | 3 | RBAC-gated Approve/Return/Reject controls (`w600dp-h915dp` viewport) |
 | `AnalyticsConsentScreenTest` | 2 | Enable → `true`, Skip → `false` |
 | `AppLogTest` | 2 | debug-gated `v/d/i`, always-on `w/e` |
 | `ArGuidanceAndVisionTest` | 2 | AR session step navigation, offline defect classifier |
+| `ArGuidanceOverlayTest` | 2 | 3D fallback overlay render & step switching |
 | `ArGuidanceServiceTest` | 2 | ordered `RepairStep` loading + checklist sync, `ArAvailability` fallback |
-| `CmmsRepositoryValidationTest` | 2 | debug-only `FirestoreRulesValidator`, `SyncConflictResolver` |
+| `ArRepairScreenTest` | 2 | camera permission / fallback UI & step controls |
+| `ArRepairViewModelTest` | 2 | AR session step transitions & completion callback |
 | `FirestoreErrorsTest` | 2 | code mapping, nested cause unwrap |
+| `InventoryQuickScreenTest` | 2 | quick stock render & adjustment callback |
 | `NetworkSecurityConfigTest` | 2 | `cleartextTrafficPermitted="false"`, system trust anchor |
-| `SyncQueueCryptoTest` | 2 | plaintext default, AES-256-GCM envelope round-trip, legacy plaintext read, corrupt rejection |
+| `OperationFormsCatalogTest` | 2 | BM.QT.KT.04.03 form catalog schema & unique field keys |
+| `ReportsScreenTest` | 2 | report export controls & period scroll (`w412dp-h915dp`) |
+| `CmmsComponentsTest` | 1 | `SyncStatusBadge` & shared UI components (`w412dp-h1400dp`) |
+| `CrossAuditScreenTest` | 1 | cross-audit checklist render |
 | `DynamicFieldComponentsTest` | 1 | renders all 11 dynamic field types & callbacks |
-| `SignaturePadCanvasTest` | 1 | stroke ordering, undo, clear |
-| `ExampleUnitTest` | 1 | baseline JVM smoke test |
 | `ExampleRobolectricTest` | 1 | baseline Robolectric smoke test |
+| `ExampleUnitTest` | 1 | baseline JVM smoke test |
+| `MainShellTest` | 1 | bottom nav destinations & shell state |
+| `SensorReadingTest` | 1 | `SensorReading` validation & defaults |
+| `SignaturePadCanvasTest` | 1 | stroke ordering, undo, clear |
 
 ### Coverage (JaCoCo)
-Run `./gradlew :app:jacocoTestReport` → HTML report at `app/build/reports/jacoco/jacocoTestReport/html/index.html` and XML at `app/build/reports/jacoco/jacocoTestReport/jacocoTestReport.xml`. CI uploads the HTML report artifact on every push.
+Run `./gradlew :app:jacocoTestReport` → HTML report at `app/build/reports/jacoco/jacocoTestReport/html/index.html` and XML at `app/build/reports/jacoco/jacocoTestReport/jacocoTestReport.xml`. CI enforces `scripts/check-coverage-gate.py` and uploads HTML + XML reports (`retention-days: 14`).
 
-**Quality Gate Target**: **55% line** threshold (`data/ai` gate: `>= 55.0%` line / `>= 46.0%` branch — exceeded). All figures below use unified **line** / **branch** metrics.
+**Quality Gate Target**: **55.0% line** overall threshold (`data/ai` gate: `>= 55.0%` line / `>= 46.0%` branch — exceeded). All figures below use unified **line** / **branch** metrics.
 
-**Baseline → Current (v7.1.0)**: overall moved from `10.3% line / 8.7% branch` to **`55.3% line / 40.2% branch`**. Combined data layer (`com.example.data.*`) coverage is **`73.7% line / 55.7% branch`**.
+**Baseline → Current (v7.1.0)**: overall moved from `10.3% line / 8.7% branch` to **`84.7% line / 63.8% branch`**. Combined data layer (`com.example.data.*`) coverage is **`91.2% line / 78.6% branch`**.
 
 | Package | Line % | Branch % |
 |---|---|---|
-| `core/rbac` | 100.0% (131/131) | 69.2% (27/39) |
+| `ar` | 75.2% (124/165) | 54.2% (13/24) |
+| `core` | 96.3% (78/81) | 91.7% (33/36) |
+| `core/rbac` | 100.0% (131/131) | 87.2% (34/39) |
 | `core/resilience` | 75.9% (44/58) | 49.2% (32/65) |
-| `core` | 22.2% (18/81) | 33.3% (12/36) |
-| `data/ai` | **67.7% (364/538)** | **56.8% (150/264)** |
+| `data/ai` | **94.2% (507/538)** | **83.3% (220/264)** |
+| `data/ar` | 1.4% (1/71) | 0.0% (0/51) |
 | `data/auth` | 79.4% (77/97) | 66.7% (16/24) |
 | `data/catalog` | 98.5% (193/196) | 100.0% (2/2) |
 | `data/export` | 97.4% (262/269) | 82.1% (87/106) |
 | `data/firestore` | 79.0% (49/62) | 56.9% (29/51) |
 | `data/iot` | 100.0% (11/11) | N/A (0/0) |
-| `data/model` | 98.9% (183/185) | 78.3% (47/60) |
+| `data/model` | 99.5% (184/185) | 78.3% (47/60) |
 | `data/privacy` | 100.0% (13/13) | 100.0% (2/2) |
-| `data/repository` | 59.9% (169/282) | 47.5% (58/122) |
-| `data/sync` | 57.2% (182/318) | 45.6% (52/114) |
-| **Data layer (`com.example.data.*`)** | **73.7% (1504/2042)** | **55.7% (443/796)** |
+| `data/repository` | 94.3% (266/282) | 99.2% (121/122) |
+| `data/sync` | 94.3% (300/318) | 89.5% (102/114) |
+| **Data layer (`com.example.data.*`)** | **91.2% (1863/2042)** | **78.6% (626/796)** |
+| `ui` (`MainShell`) | 73.3% (308/420) | 45.7% (37/81) |
+| `ui/ar` | 81.5% (410/503) | 52.0% (103/198) |
+| `ui/auth` | 95.4% (355/372) | 78.9% (71/90) |
+| `ui/components` | 88.2% (157/178) | 80.8% (21/26) |
 | `ui/forms` | 72.5% (187/258) | 46.2% (54/117) |
-| `ui/screens` | 56.6% (1565/2764) | 34.6% (308/889) |
+| `ui/screens` | 82.2% (2271/2764) | 56.6% (503/889) |
 | `ui/theme` | 100.0% (132/132) | N/A (0/0) |
 | `ui/viewmodel` | 80.1% (125/156) | 33.8% (25/74) |
 | `util` | 98.3% (115/117) | 79.7% (59/74) |
-| **Overall (incl. Compose UI)** | **55.3% (4116/7437)** | **40.2% (1016/2525)** |
+| `root` (`MainActivity`/`Application`) | 0.0% (0/60) | 0.0% (0/16) |
+| **Overall (incl. Compose UI)** | **84.7% (6300/7437)** | **63.8% (1611/2525)** |
 
-`data/ai` breakdown: `OfflineVisionDefectClassifier.kt` **100.0% line / 89.5% branch**, `ThinkingLevelCompat.kt` **100.0% line / 100.0% branch**, `VisionResult.kt` **100.0% line**, `VisionScannerService.kt` **47.7% line / 36.7% branch**.
+`data/ai` breakdown: `OfflineVisionDefectClassifier.kt` **100.0% line / 89.5% branch**, `ThinkingLevelCompat.kt` **100.0% line / 100.0% branch**, `VisionResult.kt` **100.0% line**, `VisionScannerService.kt` **90.7% line / 78.9% branch**. `core` breakdown: `AppModule.kt` **100.0% line**, `AppCheckHelper.kt` **95.6% line / 91.7% branch**.
+
+> Note: `data/ar` (`ArGuidanceService.kt`) is at **1.4% line / 0.0% branch** coverage because ARCore session cannot run in Robolectric; covered by manual AR QA on device (`DEV-10`). See [`docs/ANDROID_V7_1_0_STATUS.md`](docs/ANDROID_V7_1_0_STATUS.md).
 
 ## CI (GitHub Actions)
 Workflow: [`.github/workflows/android.yml`](.github/workflows/android.yml)
-Runs on every push/PR to `main` or `develop` (JDK 21):
-- Job `unit-tests`: 152 JVM/Robolectric/Compose UI tests + JaCoCo coverage report + artifacts
-- Job `debug-apk`: `:app:assembleDebug` + `app-debug.apk` artifact
-- Job `firestore-rules`: 11 emulator tests via `firestore.test.js`
-- Job `sast` (`continue-on-error: true`): Semgrep `p/kotlin` + `p/android` + SARIF artifact
-- Job `dependency-scan` (`continue-on-error: true`): Gradle runtime dependency tree + `scripts/check-licenses.sh` (blocks GPL/AGPL/LGPL/SSPL) + `license-checker --summary`
+Runs on every push/PR to `main` or `develop` (JDK 21, `concurrency` with `cancel-in-progress: true`):
+- Job `unit-tests` (**blocking**): 215 JVM/Robolectric/Compose UI tests + JaCoCo coverage report + `scripts/check-coverage-gate.py` + uploads `test-reports` & `jacoco-report` (`retention-days: 14`)
+- Job `debug-apk`: `:app:assembleDebug` + `app-debug.apk` artifact (`retention-days: 14`)
+- Job `firestore-rules` (**blocking**): 11 emulator tests via `firestore.test.js`
+- Job `sast` (`continue-on-error: true`): Semgrep `p/kotlin` + `p/android` + Code Scanning upload (`github/codeql-action/upload-sarif@v3`) + `sarif` artifact (`retention-days: 14`)
+- Job `dependency-scan` (**blocking on `scripts/check-licenses.sh`**): Gradle runtime dependency tree + `scripts/check-licenses.sh` (blocks GPL/AGPL/LGPL/SSPL) + non-blocking `license-checker --summary` + `dependency-report` artifact (`retention-days: 14`)
 - Job `npm-audit` (`continue-on-error: true`): `npm audit --audit-level=high`
+
+> Local tooling waivers (cloud build container): **`CON-07`** (Semgrep CLI unavailable locally; runs in CI `sast` job on push/PR) and **`CON-08`** (`PyYAML` unavailable; validated via `scripts/yaml_sanity.py` + `npx -y yaml-lint`). See [`docs/RELEASE_BLOCKERS.md`](docs/RELEASE_BLOCKERS.md).
 
 ### Dependabot
 [`.github/dependabot.yml`](.github/dependabot.yml) opens weekly PRs for:
@@ -436,6 +469,7 @@ Runs on every push/PR to `main` or `develop` (JDK 21):
 - [ADR-0005: Shared Firebase Project for Debug and Release](docs/adr/0005-shared-firebase-project-risk.md)
 - [ADR-0006: Migrate App Check from Recaptcha to Play Integrity](docs/adr/0006-play-integrity-migration.md)
 - [ADR-0007: Resilience — Root Detection and Anti-Tamper](docs/adr/0007-resilience-root-tamper.md)
+- [ADR-0008: Test Strategy and Coverage Gate](docs/adr/0008-test-strategy-and-coverage-gate.md)
 
 ## Known Limitations
 - **Minimum Android Version**: Android 8.0 (API 26) or newer.
@@ -462,30 +496,81 @@ Runs on every push/PR to `main` or `develop` (JDK 21):
 - **Debug-only Validator**: `FirestoreRulesValidator` lives in `app/src/debug/` and is excluded from release APKs.
 
 ## Build & Release Commands
+
+### Step 1: Open Project in Android Studio
+1. Extract export package `xsoft-cmms-v7.1.0-*.tar.gz`.
+2. Open **Android Studio Ladybug+** → **File → Open** → select project root (containing `settings.gradle.kts`).
+3. Wait for Gradle Sync to complete.
+
+### Step 2: Configure `local.properties` (`sdk.dir` on PC only)
+> Note: Only create `local.properties` on a local machine if Gradle cannot locate the Android SDK automatically. **Do not** place API keys in `local.properties`.
+
+```properties
+# Windows:
+sdk.dir=C:\\Users\\<User>\\AppData\\Local\\Android\\Sdk
+
+# macOS:
+sdk.dir=/Users/<User>/Library/Android/sdk
+
+# Linux:
+sdk.dir=/home/<User>/Android/Sdk
+```
+
+### Step 3: Configure Secrets & Firebase
 ```bash
-# Check pinned Gradle / JVM version
+cp .env.example .env
+# Fill real values (if integrating third-party services) into .env
+```
+- When connecting to a separate enterprise Firebase project, download `google-services.json` from Firebase Console and place it at `app/google-services.json`.
+
+### Step 4: Generate Keystore for Release / Play Store
+Run once and store the `.jks` file safely outside Git:
+
+```bash
+keytool -genkey -v -keystore my-upload-key.jks -alias upload \
+  -keyalg RSA -keysize 2048 -validity 10000
+```
+
+For debug builds, decode the bundled `debug.keystore` or inspect SHA-1 / SHA-256:
+```bash
+base64 -d debug.keystore.base64 > debug.keystore
+keytool -list -v -keystore debug.keystore -alias androiddebugkey -storepass android -keypass android
+```
+
+### Step 5: Build Debug APK
+```bash
 ./gradlew --version
-
-# Unit tests (JVM / Robolectric) + JaCoCo coverage report
-./gradlew :app:testDebugUnitTest :app:jacocoTestReport
-
-# Debug APK
 ./gradlew :app:assembleDebug
+```
+Debug APK output: `app/build/outputs/apk/debug/app-debug.apk`.
 
-# Release APK & AAB (requires upload keystore env vars)
-export VERSION_CODE="$(git rev-list --count HEAD)"
+Install directly onto a physical Android device over USB debugging:
+```bash
+adb install -r app/build/outputs/apk/debug/app-debug.apk
+```
+
+### Step 6: Build Release APK & App Bundle (`.aab`)
+```bash
+export VERSION_CODE="$(git rev-list --count HEAD)"  # or positive integer
 export KEYSTORE_PATH="$(pwd)/my-upload-key.jks"
 export STORE_PASSWORD="<STORE_PASSWORD>"
 export KEY_PASSWORD="<KEY_PASSWORD>"
+
 ./gradlew :app:assembleRelease :app:bundleRelease
-
-# Firestore rules tests (emulator port 8085)
-npm run test:rules
 ```
+Outputs:
+- **Release APK**: `app/build/outputs/apk/release/app-release.apk`
+- **Release AAB (Google Play)**: `app/build/outputs/bundle/release/app-release.aab`
 
-### Debug vs Release Application IDs
+#### Debug vs Release Application IDs
 - **Current Workspace**: Both `debug` and `release` share `com.aistudio.xsoftcmms.q7v2nm` so `app/google-services.json` and the AI Studio streaming emulator stay aligned (using `BuildConfig.IS_DEBUG` to distinguish build types).
 - **Optional Side-by-Side Installs**: To install debug and release simultaneously on one device, add `applicationIdSuffix = ".debug"` and `versionNameSuffix = "-debug"` under `buildTypes.debug`, register `com.aistudio.xsoftcmms.q7v2nm.debug` (+ SHA-1/SHA-256) as a second Android app in Firebase Console, and download the updated `google-services.json`.
+
+### Step 7: Run Unit Tests, JaCoCo Coverage & Firestore Rules Tests
+```bash
+./gradlew :app:testDebugUnitTest :app:jacocoTestReport
+npm run test:rules
+```
 
 ## Google Play Release
 1. Build AAB: `./gradlew :app:bundleRelease` (with `VERSION_CODE` and upload keystore env vars set).
@@ -496,15 +581,18 @@ npm run test:rules
 - Release notes template: [`docs/play/RELEASE_NOTES_v7.1.0.md`](docs/play/RELEASE_NOTES_v7.1.0.md)
 
 ## Firebase Deployment Checklist
-Before shipping any APK:
-- [ ] `firebase deploy --only firestore:rules,firestore:indexes` succeeded.
-- [ ] Deployed rules match local `firestore.rules` (verify via `firebase firestore:rules:get`).
-- [ ] Composite indexes are built (Firebase Console → Firestore → Indexes → all **Enabled**).
-- [ ] App Check providers configured for Firestore and AI Logic (Debug for dev, `RecaptchaAppCheckProviderFactory` / optional Play Integrity for release).
-- [ ] Debug tokens registered for dev machines (Firebase Console → App Check → Manage debug tokens).
-- [ ] Google Sign-In OAuth consent screen published.
-- [ ] SHA-1 and SHA-256 registered for both debug and release keystores.
-- [ ] `app/google-services.json` matches the active Firebase project.
+Before shipping any APK (see [`docs/RELEASE_BLOCKERS.md`](docs/RELEASE_BLOCKERS.md)):
+
+| Check | Owner / Evidence / Status |
+|---|---|
+| - [ ] `firebase deploy --only firestore:rules,firestore:indexes` succeeded. | Firebase Owner / `firestore.rules`, `firestore.indexes.json` / `BLOCKED_CONSOLE` (`CON-05`) |
+| - [ ] Deployed rules match local `firestore.rules` (verify via `firebase firestore:rules:get`). | Firebase Owner / Console diff output / `BLOCKED_CONSOLE` (`CON-05`) |
+| - [ ] Composite indexes are built (Firebase Console → Firestore → Indexes → all **Enabled**). | Firebase Owner / Console screenshot / `BLOCKED_CONSOLE` (`CON-05`) |
+| - [ ] App Check providers configured for Firestore and AI Logic (Debug for dev, `RecaptchaAppCheckProviderFactory` / optional Play Integrity for release). | Firebase Owner / [ADR-0006](docs/adr/0006-play-integrity-migration.md) / `BLOCKED_CONSOLE` (`CON-01`) |
+| - [ ] Debug tokens registered for dev machines (Firebase Console → App Check → Manage debug tokens). | Firebase Owner / Manage debug tokens list / `BLOCKED_CONSOLE` (`CON-05`) |
+| - [ ] Google Sign-In OAuth consent screen published. | Firebase Owner / Cloud Console OAuth screen / `BLOCKED_CONSOLE` (`CON-04`) |
+| - [ ] SHA-1 and SHA-256 registered for both debug and release keystores. | Firebase Owner / `keytool -list -v` + Console fingerprints / `BLOCKED_CONSOLE` (`CON-03`) |
+| - [ ] `app/google-services.json` matches the active Firebase project. | Firebase Owner / [ADR-0005](docs/adr/0005-shared-firebase-project-risk.md) / `BLOCKED_CONSOLE` (`CON-06`) |
 
 ## Troubleshooting (Common Build & Runtime Errors)
 1. **`SDK location not found`**: Open in Android Studio (auto-generates `local.properties`) or export `ANDROID_SDK_ROOT=/path/to/Android/Sdk`.
@@ -573,9 +661,9 @@ Before shipping any APK:
 | Release | `com.aistudio.xsoftcmms.q7v2nm` | Firebase prod; `BuildConfig.IS_DEBUG == false`; `isMinifyEnabled = false` |
 
 ### Sign-Off
-- [ ] All matrix rows pass.
-- [ ] Zero Crashlytics crashes in 24h soak test.
-- [ ] No new ANRs in Play Vitals.
+- [ ] `BLOCKED_DEVICE` (`DEV-07`, owner: QA Lead) — All matrix rows pass ([`docs/play/QA_DEVICE_REPORT_TEMPLATE.md`](docs/play/QA_DEVICE_REPORT_TEMPLATE.md)).
+- [ ] `BLOCKED_DEVICE` (`DEV-05`, owner: QA Lead) — Zero Crashlytics crashes in 24h soak test (`scripts/qa-device-checklist.sh soak --duration 24h`).
+- [ ] `BLOCKED_DEVICE` (`DEV-05`, owner: QA Lead) — No new ANRs in Play Vitals ([`docs/RELEASE_BLOCKERS.md`](docs/RELEASE_BLOCKERS.md)).
 
 ---
 
@@ -601,8 +689,8 @@ Before shipping any APK:
 
 ### Required Implementations (verify before submit)
 - [x] In-app **Account Deletion** screen (`AccountDeletionScreen` + `AuthViewModel.deleteAccount()`).
-- [ ] Public Privacy Policy URL hosted.
-- [ ] Data retention statement published.
+- [ ] `BLOCKED_DOMAIN` (`DOM-01`) — Public Privacy Policy URL — owner: Product / Legal Owner — criteria: hosted `https://<domain>/privacy` + link from app About ([`docs/RELEASE_BLOCKERS.md`](docs/RELEASE_BLOCKERS.md)).
+- [ ] `BLOCKED_DOMAIN` (`DOM-02`) — Data retention statement — owner: Product / Legal Owner — criteria: documented in Privacy Policy + Play Console form ([`docs/RELEASE_BLOCKERS.md`](docs/RELEASE_BLOCKERS.md)).
 
 ---
 
@@ -611,7 +699,8 @@ Before shipping any APK:
 ### MASVS-STORAGE
 - [x] No secrets in SharedPreferences/logs/source.
 - [x] `.env` excluded via `.gitignore`.
-- [x] Evaluated & implemented opt-in AES-256-GCM encryption for `xsoft_sync_ops.json` (`SyncQueueCrypto`, default `SYNC_QUEUE_ENCRYPTED = false`; device keystore QA pending — see [`docs/security/SYNC_QUEUE_ENCRYPTION.md`](docs/security/SYNC_QUEUE_ENCRYPTION.md)).
+- [x] Evaluated & implemented opt-in AES-256-GCM encryption for `xsoft_sync_ops.json` (`SyncQueueCrypto`, default `SYNC_QUEUE_ENCRYPTED = false` — see [`docs/security/SYNC_QUEUE_ENCRYPTION.md`](docs/security/SYNC_QUEUE_ENCRYPTION.md)).
+- [ ] `BLOCKED_DEVICE` (`DEV-06`, owner: Security Owner) — OEM keystore QA for `SyncQueueCrypto` (`SYNC_QUEUE_ENCRYPTED = true` on API 26/29/33/34, zero `KeyPermanentlyInvalidatedException` regressions).
 - [x] App Check token managed by Firebase SDK.
 
 ### MASVS-CRYPTO
@@ -633,19 +722,19 @@ Before shipping any APK:
 ### MASVS-PLATFORM
 - [x] `allowBackup="false"` plus backup/data extraction rules exclude sensitive files.
 - [x] `FileProvider` (`file_paths.xml`) scopes shared exports.
-- [ ] Validate any enabled App Links (`assetlinks.json`).
+- [ ] `BLOCKED_DOMAIN` (`DOM-03`, owner: Release / Web Owner) — Validate any enabled App Links (`assetlinks.json`) hosted at `https://<domain>/.well-known/assetlinks.json` (see [`docs/assetlinks.json.example`](docs/assetlinks.json.example) & [`docs/RELEASE_BLOCKERS.md`](docs/RELEASE_BLOCKERS.md)).
 - [x] No unvalidated `WebView`.
 
 ### MASVS-CODE
-- [ ] Enable `isMinifyEnabled = true` for release after QA (currently `false` — see Release Minification Rollout).
+- [ ] `BLOCKED_DEVICE` (`DEV-01`, owner: QA Lead) — Enable `isMinifyEnabled = true` for release after QA — criteria: release smoke test passes with zero `ClassNotFoundException` / `NoSuchFieldException` (see [`docs/performance/MINIFY_VERIFICATION.md`](docs/performance/MINIFY_VERIFICATION.md)).
 - [x] `debuggable false` for release builds.
-- [ ] Verbose logs: static migration to `AppLog` DONE; device Release Logcat verification **BLOCKED_DEVICE** (see [`docs/performance/MINIFY_VERIFICATION.md`](docs/performance/MINIFY_VERIFICATION.md)).
+- [ ] `BLOCKED_DEVICE` (`DEV-02`, owner: QA Lead) — Verbose logs: static migration to `AppLog` DONE; device Release Logcat verification (`zero v/d/i lines`) — see [`docs/performance/MINIFY_VERIFICATION.md`](docs/performance/MINIFY_VERIFICATION.md).
 - [x] No `WebView.setJavaScriptEnabled(true)`.
 
 ### MASVS-RESILIENCE
 - [x] Root detection heuristic implemented (non-blocking default `RESILIENCE_ENFORCE = false` — see [ADR-0007](docs/adr/0007-resilience-root-tamper.md)).
 - [x] Anti-tamper signature check implemented (`BuildConfig.EXPECTED_CERT_SHA256` from env, non-blocking default — see [ADR-0007](docs/adr/0007-resilience-root-tamper.md)).
-- [ ] Play Integrity App Check cutover (code prep DONE via `FeatureFlags.APP_CHECK_PROVIDER`; Console registration **BLOCKED_CONSOLE** — see [ADR-0006](docs/adr/0006-play-integrity-migration.md)).
+- [ ] `BLOCKED_CONSOLE` (`CON-01`, owner: Firebase Owner) — Play Integrity App Check cutover (code prep DONE via `FeatureFlags.APP_CHECK_PROVIDER`; Console SHA-256 & Cloud project number pending — see [ADR-0006](docs/adr/0006-play-integrity-migration.md)).
 
 ### MASVS-PRIVACY
 - [x] Camera permission requested at use-time.
@@ -787,51 +876,52 @@ adb shell pm get-app-links com.aistudio.xsoftcmms.q7v2nm
 ## 5. Android Device QA Checklist
 
 ### Build & Test
-- [ ] Android Studio Ladybug+ → Gradle Sync passes without errors.
-- [ ] `.env` (from `.env.example`) and `app/google-services.json` are valid.
-- [ ] `./gradlew --version` reports Gradle `9.3.1` + JDK 17/21.
-- [x] `./gradlew :app:testDebugUnitTest` — **152 tests pass (36 suites, 0 skipped)**.
-- [x] `./gradlew :app:jacocoTestReport` — HTML/XML reports exist (**`55.3%` line overall / `73.7%` line data layer** — see 5.1).
-- [ ] `./gradlew :app:assembleDebug` → `app/build/outputs/apk/debug/app-debug.apk`.
-- [ ] `./gradlew :app:assembleRelease` with `VERSION_CODE`/`KEYSTORE_PATH`/`STORE_PASSWORD`/`KEY_PASSWORD` → APK signed with alias `upload`.
+- [ ] `BLOCKED_DEVICE` (`DEV-08`, owner: Android Lead) — Android Studio Ladybug+ → Gradle Sync passes without errors.
+- [ ] `BLOCKED_CONSOLE` (`CON-06`, owner: Firebase Owner) — `.env` (from `.env.example`) and `app/google-services.json` are valid for the target Firebase project.
+- [x] `./gradlew --version` reports Gradle `9.3.1` + JDK 17/21.
+- [x] `./gradlew :app:testDebugUnitTest` — **215 tests pass (50 suites, 0 skipped)**.
+- [x] `./gradlew :app:jacocoTestReport` — HTML/XML reports exist (**`84.7%` line overall / `91.2%` line data layer** — see 5.1).
+- [ ] `BLOCKED_DEVICE` (`DEV-08`, owner: Android Lead) — `./gradlew :app:assembleDebug` → `app/build/outputs/apk/debug/app-debug.apk`.
+- [ ] `BLOCKED_CONSOLE` (`CON-02`, owner: Release Engineer) — `./gradlew :app:assembleRelease` with `VERSION_CODE`/`KEYSTORE_PATH`/`STORE_PASSWORD`/`KEY_PASSWORD` → APK signed with alias `upload`.
 - [x] `npm run test:rules` → **11 Firestore rules tests pass** (port 8085).
-- [x] `firebase deploy --only firestore:rules,firestore:indexes` succeeded.
+- [ ] `BLOCKED_CONSOLE` (`CON-05`, owner: Firebase Owner) — `firebase deploy --only firestore:rules,firestore:indexes` verified in Console (local rules tests pass; no deploy log recorded in workspace).
 
-### 5.1. Coverage Status (baseline 10.3% → 55.3% line overall / 73.7% line data layer)
+### 5.1. Coverage Status (baseline 10.3% line / 8.7% branch → 84.7% line / 63.8% branch overall; 91.2% line data layer)
 - [x] Open `app/build/reports/jacoco/jacocoTestReport/html/index.html`.
-- [x] `data/ai` line gate (`>= 55.0%` line / `>= 46.0%` branch) exceeded: **`67.7%` line / `56.8%` branch**.
-- [x] New package suites added for `data/model` (`98.9%` line), `data/catalog` (`98.5%` line), `data/export` (`97.4%` line), `data/iot` (`100.0%` line), `ui/viewmodel` (`80.1%` line), `ui/forms` (`72.5%` line), `core/resilience` (`75.9%` line), `core/rbac` (`100.0%` line), `util` (`98.3%` line).
-- [ ] Do not commit if coverage regresses below the `55%` line threshold. See [`docs/ANDROID_V7_1_0_STATUS.md`](docs/ANDROID_V7_1_0_STATUS.md) and [`PROMPTS.md`](PROMPTS.md).
+- [x] `data/ai` gate (`>= 55.0%` line / `>= 46.0%` branch) exceeded: **`94.2%` line / `83.3%` branch**.
+- [x] Verified package suites across `core` (`96.3%` line), `core/rbac` (`100.0%` line), `core/resilience` (`75.9%` line), `data/model` (`99.5%` line), `data/catalog` (`98.5%` line), `data/export` (`97.4%` line), `data/iot` (`100.0%` line), `data/repository` (`94.3%` line), `data/sync` (`94.3%` line), `ui/viewmodel` (`80.1%` line), `ui/forms` (`72.5%` line), `ui/screens` (`82.2%` line), `util` (`98.3%` line).
+- [x] Do not commit if coverage regresses below the `55.0%` line threshold (enforced in CI via `scripts/check-coverage-gate.py`). See [`docs/ANDROID_V7_1_0_STATUS.md`](docs/ANDROID_V7_1_0_STATUS.md) and [`PROMPTS.md`](PROMPTS.md).
 
 ### Features on Device (Android 8.0+ / API 26+)
-- [ ] Google Sign-In via Credential Manager → enters `MainShell`, Firestore has `users/{uid}.lastLoginAt`.
-- [ ] Dashboard shows technical systems + realtime KPIs.
-- [ ] Operations Logbook: create `BM.QT.KT.04.03`, anomaly threshold evaluation, `SignaturePadCanvas` signature.
-- [ ] Equipment Register: full CRUD; AR Repair button opens AR screen.
-- [ ] Maintenance: create PM/CM/Inspection; `COMPLETED` locks terminal state; asset auto-updated.
-- [ ] AI Vision:
-  - [ ] Online → `VisionResult.source = CLOUD_PRIMARY` (`gemini-4-hydrogen`, `ThinkingLevel.LOW`).
-  - [ ] Simulated primary failure → `source = CLOUD_FALLBACK` (`gemini-3.5-flash-lite`, `ThinkingLevel.MINIMAL`).
-  - [ ] Offline → `source = LOCAL`.
-  - [ ] Missing App Check token → UI shows `AppCheckException`.
-- [ ] Reports / Inventory / Cross Audit / Workflow Approval: open and export `BM.QT.KT.04.03`.
-- [ ] Analytics consent prompt & toggle + in-app Account Deletion work cleanly.
+- [ ] `BLOCKED_DEVICE` (`DEV-10`, owner: QA Lead) — Google Sign-In via Credential Manager → enters `MainShell`, Firestore has `users/{uid}.lastLoginAt`.
+- [ ] `BLOCKED_DEVICE` (`DEV-10`, owner: QA Lead) — Dashboard shows technical systems + realtime KPIs.
+- [ ] `BLOCKED_DEVICE` (`DEV-10`, owner: QA Lead) — Operations Logbook: create `BM.QT.KT.04.03`, anomaly threshold evaluation, `SignaturePadCanvas` signature.
+- [ ] `BLOCKED_DEVICE` (`DEV-10`, owner: QA Lead) — Equipment Register: full CRUD; AR Repair button opens AR screen.
+- [ ] `BLOCKED_DEVICE` (`DEV-10`, owner: QA Lead) — Maintenance: create PM/CM/Inspection; `COMPLETED` locks terminal state; asset auto-updated.
+- [ ] `BLOCKED_DEVICE` (`DEV-10`, owner: QA Lead) — AI Vision:
+  - [ ] `BLOCKED_DEVICE` (`DEV-10`, owner: QA Lead) — Online → `VisionResult.source = CLOUD_PRIMARY` (`gemini-4-hydrogen`, `ThinkingLevel.LOW`).
+  - [ ] `BLOCKED_DEVICE` (`DEV-10`, owner: QA Lead) — Simulated primary failure → `source = CLOUD_FALLBACK` (`gemini-3.5-flash-lite`, `ThinkingLevel.MINIMAL`).
+  - [ ] `BLOCKED_DEVICE` (`DEV-10`, owner: QA Lead) — Offline → `source = LOCAL`.
+  - [ ] `BLOCKED_DEVICE` (`DEV-10`, owner: QA Lead) — Missing App Check token → UI shows `AppCheckException`.
+- [ ] `BLOCKED_DEVICE` (`DEV-10`, owner: QA Lead) — Reports / Inventory / Cross Audit / Workflow Approval: open and export `BM.QT.KT.04.03`.
+- [ ] `BLOCKED_DEVICE` (`DEV-10`, owner: QA Lead) — Analytics consent prompt & toggle + in-app Account Deletion work cleanly.
 
 ### AR Repair Guidance
-- [ ] ARCore device → AR overlay with `RepairStep` anchors; step changes update overlay.
-- [ ] Non-ARCore / camera denied → CameraX 2D preview fallback.
-- [ ] Completing a step with `checklistItemId` → WorkOrder checklist synced to Firestore.
+- [ ] `BLOCKED_DEVICE` (`DEV-10`, owner: QA Lead) — ARCore device → AR overlay with `RepairStep` anchors; step changes update overlay.
+- [ ] `BLOCKED_DEVICE` (`DEV-10`, owner: QA Lead) — Non-ARCore / camera denied → CameraX 2D preview fallback.
+- [ ] `BLOCKED_DEVICE` (`DEV-10`, owner: QA Lead) — Completing a step with `checklistItemId` → WorkOrder checklist synced to Firestore.
 
 ### Offline Sync
-- [ ] Network loss → queue persisted to `xsoft_sync_ops.json`, `SyncStatusBadge` `pendingCount` increments.
-- [ ] Network restored → auto-drain, `pendingCount` returns to 0.
-- [ ] Kill app mid-drain → reopen preserves `pendingCount` and resumes.
-- [ ] Conflict: newer server `updatedAt` → `SyncConflictResolver` SKIP.
-- [ ] Backoff: `MAX_SYNC_ATTEMPTS = 5`, delay grows with attempts.
+- [ ] `BLOCKED_DEVICE` (`DEV-10`, owner: QA Lead) — Network loss → queue persisted to `xsoft_sync_ops.json`, `SyncStatusBadge` `pendingCount` increments.
+- [ ] `BLOCKED_DEVICE` (`DEV-10`, owner: QA Lead) — Network restored → auto-drain, `pendingCount` returns to 0.
+- [ ] `BLOCKED_DEVICE` (`DEV-10`, owner: QA Lead) — Kill app mid-drain → reopen preserves `pendingCount` and resumes.
+- [ ] `BLOCKED_DEVICE` (`DEV-10`, owner: QA Lead) — Conflict: newer server `updatedAt` → `SyncConflictResolver` SKIP.
+- [ ] `BLOCKED_DEVICE` (`DEV-10`, owner: QA Lead) — Backoff: `MAX_SYNC_ATTEMPTS = 5`, delay grows with attempts.
 
 ### Docs & Operations
-- [ ] README EN and VI match 100% (features, `minSdk=26`, `versionName=7.1.0`, tree, tests, Firebase Console Setup, Troubleshooting, Section 5).
-- [ ] 7 ADR files exist in `docs/adr/`, 6 UI mockups in `docs/screenshots/`, and `docs/assetlinks.json.example`.
-- [ ] `FirestoreRulesValidator` only in `app/src/debug/` (absent from release APK).
-- [ ] Localization: language switch in **Settings → Apps → Xsoft CMMS → Language** works (Android 13+).
-- [ ] Backup rules: `adb backup -f backup.ab -apk com.aistudio.xsoftcmms.q7v2nm` contains no `xsoft_sync_ops.json`.
+- [x] README EN and VI match 100% on `%` tokens, tables (`13`), code fences (`24`), and `docs/*` links (features, `minSdk=26`, `versionName=7.1.0`, tree, tests, Firebase Console Setup, Troubleshooting, Section 5).
+- [x] 8 ADR files exist in `docs/adr/`, 6 UI mockups in `docs/screenshots/`, and `docs/assetlinks.json.example`.
+- [x] `FirestoreRulesValidator` only in `app/src/debug/` (absent from release APK).
+- [ ] `BLOCKED_DEVICE` (`DEV-09`, owner: QA Lead) — Localization: language switch in **Settings → Apps → Xsoft CMMS → Language** works (Android 13+).
+- [ ] `BLOCKED_DEVICE` (`DEV-09`, owner: QA Lead) — Backup rules: `adb backup -f backup.ab -apk com.aistudio.xsoftcmms.q7v2nm` contains no `xsoft_sync_ops.json`.
+- [ ] `BLOCKED_DEVICE` (`DEV-03`, owner: Performance Owner) — Startup benchmark & Baseline Profile: cold start `< 1.5s`, warm start `< 500ms`, frame drop `< 5%`, real `:baselineprofile` rules committed to `app/src/main/baseline-prof.txt`.

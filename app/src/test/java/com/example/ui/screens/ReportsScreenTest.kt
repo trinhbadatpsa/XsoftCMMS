@@ -4,6 +4,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -24,7 +25,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [36])
+@Config(sdk = [36], qualifiers = "w412dp-h915dp")
 class ReportsScreenTest {
 
     @get:Rule
@@ -63,6 +64,7 @@ class ReportsScreenTest {
         }
 
         composeRule.onNodeWithText("Trung tâm Xuất Báo Cáo Chuẩn").assertIsDisplayed()
+        composeRule.onAllNodes(hasScrollAction()).onFirst().performScrollToNode(androidx.compose.ui.test.hasText("12/2026"))
         composeRule.onNodeWithText("12/2026").assertIsDisplayed()
         composeRule.onNodeWithContentDescription("Tháng trước").performClick()
         composeRule.onNodeWithContentDescription("Tháng sau").performClick()
@@ -73,11 +75,12 @@ class ReportsScreenTest {
             assertEquals(secondForm.id, selectedForm)
         }
 
-        composeRule.onNode(hasScrollAction()).performScrollToNode(hasTestTag("sign_out_button"))
+        composeRule.onAllNodes(hasScrollAction()).onFirst().performScrollToNode(hasTestTag("sign_out_button"))
         composeRule.onNodeWithText("Ngôn ngữ: VI").performClick()
         composeRule.onNodeWithTag("sign_out_button").performClick()
+        composeRule.onAllNodes(hasScrollAction()).onFirst().performScrollToNode(hasTestTag("analytics_consent_switch"))
         composeRule.onNodeWithTag("analytics_consent_switch").performClick()
-        composeRule.onNode(hasScrollAction()).performScrollToNode(hasTestTag("open_account_delete_button"))
+        composeRule.onAllNodes(hasScrollAction()).onFirst().performScrollToNode(hasTestTag("open_account_delete_button"))
         composeRule.onNodeWithTag("open_account_delete_button").performClick()
 
         assertTrue(toggledLang)
@@ -108,7 +111,7 @@ class ReportsScreenTest {
         }
 
         composeRule.onNodeWithText("Standard Report Export Center").assertIsDisplayed()
-        composeRule.onNode(hasScrollAction()).performScrollToNode(hasTestTag("open_account_delete_button"))
+        composeRule.onAllNodes(hasScrollAction()).onFirst().performScrollToNode(hasTestTag("open_account_delete_button"))
         composeRule.onNodeWithText("Language: EN").assertIsDisplayed()
         composeRule.onNodeWithText("Sign Out").assertIsDisplayed()
         composeRule.onNodeWithText("Delete Account & Data").assertIsDisplayed()

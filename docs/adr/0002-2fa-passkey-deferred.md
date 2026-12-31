@@ -15,3 +15,8 @@ Rely exclusively on Google Sign-In (and any 2-Step Verification / Passkey polici
 
 ## Revisit Triggers
 - Requirement to support non-Google enterprise IdPs (SAML/OIDC) or dedicated offline PIN re-authentication for hazardous shift handoffs.
+
+## Test coverage snapshot
+- `data/auth` | 79.4% line | 66.7% branch | 2026-12-30
+- `ui/auth` | 95.4% line | 78.9% branch | 2026-12-30
+

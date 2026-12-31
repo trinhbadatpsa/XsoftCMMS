@@ -42,6 +42,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
+@OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36])
 class AuthHelpersTest {
@@ -55,6 +56,10 @@ class AuthHelpersTest {
         mockAuth = mockk(relaxed = true)
         credentialManager = mockk(relaxed = true)
         activity = mockk(relaxed = true)
+        val mockRes = mockk<Resources>(relaxed = true) {
+            every { getString(R.string.default_web_client_id) } returns "test-client-id"
+        }
+        every { activity.resources } returns mockRes
         every { activity.getString(R.string.default_web_client_id) } returns "test-client-id"
         every { mockAuth.currentUser } returns null
 

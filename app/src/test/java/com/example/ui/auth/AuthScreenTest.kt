@@ -6,6 +6,7 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import com.example.ui.theme.XsoftCmmsTheme
 import com.google.firebase.Firebase
 import com.google.firebase.auth.FirebaseAuth
@@ -27,7 +28,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [36])
+@Config(sdk = [36], qualifiers = "w412dp-h915dp")
 class AuthScreenTest {
 
     @get:Rule
@@ -63,7 +64,7 @@ class AuthScreenTest {
         composeRule.mainClock.advanceTimeByFrame()
 
         composeRule.onNodeWithText("Xsoft CMMS").assertIsDisplayed()
-        composeRule.onNodeWithTag("google_sign_in_button").performClick()
+        composeRule.onNodeWithTag("google_sign_in_button").performScrollTo().performClick()
 
         verify { vm.clearError() }
         verify { vm.signIn(any()) }
@@ -82,11 +83,11 @@ class AuthScreenTest {
             }
         }
         composeRule.mainClock.advanceTimeByFrame()
-        composeRule.onNodeWithTag("google_sign_in_button").assertIsNotEnabled()
+        composeRule.onNodeWithTag("google_sign_in_button").performScrollTo().assertIsNotEnabled()
 
         state.value = AuthUiState.Error("Đăng nhập thất bại")
         composeRule.mainClock.advanceTimeByFrame()
-        composeRule.onNodeWithText("Đăng nhập thất bại").assertIsDisplayed()
+        composeRule.onNodeWithText("Đăng nhập thất bại").performScrollTo().assertIsDisplayed()
     }
 
     @Test

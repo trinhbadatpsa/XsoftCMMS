@@ -16,3 +16,8 @@ Defer MinIO WORM object archiving. Rely on Cloud Firestore security rules (inclu
 ## Revisit Triggers
 - Regulatory/ISO audit mandates multi-year immutable object-lock retention outside Firestore.
 - Enterprise Cloud Storage export function (scheduled BigQuery / GCS Bucket Lock) is approved.
+
+## Test coverage snapshot
+- `data/repository` | 94.3% line | 99.2% branch | 2026-12-30
+- `data/export` | 97.4% line | 82.1% branch | 2026-12-30
+
