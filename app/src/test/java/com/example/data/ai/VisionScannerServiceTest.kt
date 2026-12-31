@@ -6,6 +6,7 @@ import android.net.Uri
 import androidx.test.core.app.ApplicationProvider
 import com.example.core.AppCheckException
 import com.example.data.catalog.OperationFormsCatalog
+import com.google.firebase.ai.ai
 import com.google.firebase.ai.type.Schema
 import io.mockk.mockk
 import kotlinx.coroutines.test.runTest
@@ -370,4 +371,135 @@ class VisionScannerServiceTest {
         assertEquals(a, b)
         assertEquals(VisionSource.CLOUD_FALLBACK, a.source)
     }
+
+    @Test
+    fun `firebase ai streaming primary success, fallback on 429, and non-transient error in runWithFallback`() = runTest {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val firebaseAi = mockk<com.google.firebase.ai.FirebaseAI>()
+        val primaryModel = mockk<com.google.firebase.ai.GenerativeModel>()
+        val fallbackModel = mockk<com.google.firebase.ai.GenerativeModel>()
+
+        io.mockk.mockkStatic("com.google.firebase.ai.FirebaseAIKt")
+        io.mockk.every { com.google.firebase.Firebase.ai } returns firebaseAi
+        io.mockk.every { firebaseAi.generativeModel(modelName = PRIMARY_VISION_MODEL, generationConfig = any(), safetySettings = any(), tools = any(), toolConfig = any(), systemInstruction = any(), requestOptions = any()) } returns primaryModel
+        io.mockk.every { firebaseAi.generativeModel(modelName = FALLBACK_VISION_MODEL, generationConfig = any(), safetySettings = any(), tools = any(), toolConfig = any(), systemInstruction = any(), requestOptions = any()) } returns fallbackModel
+
+        val chunkPrimary = mockk<com.google.firebase.ai.type.GenerateContentResponse> {
+            io.mockk.every { text } returns "7.2 bar"
+        }
+        val chunkFallback = mockk<com.google.firebase.ai.type.GenerateContentResponse> {
+            io.mockk.every { text } returns "Rò rỉ dầu nhẹ ở mặt bích."
+        }
+
+        try {
+            // 1. analyzeWithSource without aiRunner -> CLOUD_PRIMARY
+            io.mockk.every { primaryModel.generateContentStream(any<com.google.firebase.ai.type.Content>()) } returns kotlinx.coroutines.flow.flowOf(chunkPrimary)
+            val svc = VisionScannerService(context, isOnlineProvider = { true }, appCheckTokenProvider = { "tok" }, aiRunner = null)
+            val primaryRes = svc.analyzeWithSource("Read pressure", sampleBitmap())
+            assertTrue("primaryRes failed: ${primaryRes.exceptionOrNull()}", primaryRes.isSuccess)
+            assertEquals(VisionSource.CLOUD_PRIMARY, primaryRes.getOrThrow().source)
+            assertEquals(7.2, primaryRes.getOrThrow().gaugeValue!!, 0.001)
+
+            // 2. inspectEquipmentDefect cloud hybrid -> primary 429 triggers fallback -> HYBRID_CLOUD_FALLBACK
+            io.mockk.every { primaryModel.generateContentStream(any<com.google.firebase.ai.type.Content>()) } returns kotlinx.coroutines.flow.flow {
+                throw RuntimeException("HTTP 429 rate limit")
+            }
+            io.mockk.every { fallbackModel.generateContentStream(any<com.google.firebase.ai.type.Content>()) } returns kotlinx.coroutines.flow.flowOf(chunkFallback)
+            val neutralBmp = sampleBitmap(48, 48).apply { eraseColor(android.graphics.Color.rgb(150, 155, 160)) }
+            val hybridRes = svc.inspectEquipmentDefect(bitmapOverride = neutralBmp, useCloudGemini = true)
+            assertTrue(hybridRes.isSuccess)
+            assertEquals("HYBRID_CLOUD_FALLBACK", hybridRes.getOrThrow().engineMode)
+            assertEquals("Rò rỉ dầu nhẹ ở mặt bích.", hybridRes.getOrThrow().findingsVi)
+
+            // 3. inspectEquipmentDefect empty cloud response preserves local result
+            val emptyChunk = mockk<com.google.firebase.ai.type.GenerateContentResponse> {
+                io.mockk.every { text } returns "   "
+            }
+            io.mockk.every { primaryModel.generateContentStream(any<com.google.firebase.ai.type.Content>()) } returns kotlinx.coroutines.flow.flowOf(emptyChunk)
+            val emptyRes = svc.inspectEquipmentDefect(bitmapOverride = neutralBmp, useCloudGemini = true)
+            assertTrue(emptyRes.isSuccess)
+            assertEquals("OFFLINE_TFLITE_LOCAL", emptyRes.getOrThrow().engineMode)
+
+            // 4. Non-transient 403 in runWithFallback propagates inside analyzeWithSource
+            io.mockk.every { primaryModel.generateContentStream(any<com.google.firebase.ai.type.Content>()) } returns kotlinx.coroutines.flow.flow {
+                throw RuntimeException("HTTP 403 forbidden")
+            }
+            val failRes = svc.analyzeWithSource("Read", sampleBitmap())
+            assertTrue(failRes.isFailure)
+
+            // 5. scanImagesForForm end-to-end with chiller form (hits buildPrompt chillerHint + normalizeReadings)
+            val chillerForm = OperationFormsCatalog.allForms.firstOrNull { it.chillerNumber != null } ?: OperationFormsCatalog.allForms.first()
+            val numField = chillerForm.fields.firstOrNull { it.kind == com.example.data.model.OpFieldKind.NUMBER }?.key
+            val chkField = chillerForm.fields.firstOrNull { it.kind == com.example.data.model.OpFieldKind.CHECK }?.key
+            val choiceField = chillerForm.fields.firstOrNull { it.kind == com.example.data.model.OpFieldKind.CHOICE }
+            val textField = chillerForm.fields.firstOrNull { it.kind == com.example.data.model.OpFieldKind.TEXT }?.key
+            val readingsJson = org.json.JSONObject().apply {
+                if (numField != null) put(numField, "12.50")
+                if (chkField != null) put(chkField, "OK")
+                if (choiceField != null) put(choiceField.key, choiceField.options.firstOrNull() ?: "ON")
+                if (textField != null) put(textField, "A".repeat(120))
+            }
+            val payload = org.json.JSONObject().apply {
+                put("readings", readingsJson)
+                put("warnings", org.json.JSONArray().put("Slightly blurry gauge").put("  "))
+            }.toString()
+            val jsonChunk = mockk<com.google.firebase.ai.type.GenerateContentResponse> {
+                io.mockk.every { text } returns payload
+            }
+            io.mockk.every { primaryModel.generateContentStream(any<com.google.firebase.ai.type.Content>()) } returns kotlinx.coroutines.flow.flowOf(jsonChunk)
+            val uriGood = writeTempPng(context, "good_scan.png", width = 100, height = 100)
+            val uriBad = Uri.fromFile(File(context.cacheDir, "does_not_exist.png"))
+            val formRes = svc.scanImagesForForm(chillerForm, listOf(uriGood, uriBad))
+            assertTrue("Expected success: ${formRes.exceptionOrNull()}", formRes.isSuccess)
+            assertEquals(VisionSource.CLOUD_PRIMARY, formRes.getOrThrow().source)
+            assertEquals(listOf("Slightly blurry gauge"), formRes.getOrThrow().warnings)
+            if (numField != null) assertEquals("12.5", formRes.getOrThrow().readings[numField])
+            if (chkField != null) assertEquals(com.example.data.model.AnomalyEvaluator.CHECK_OK, formRes.getOrThrow().readings[chkField])
+            if (textField != null) assertEquals(100, formRes.getOrThrow().readings[textField]?.length)
+
+            // 6. Blank JSON fails explicitly
+            io.mockk.every { primaryModel.generateContentStream(any<com.google.firebase.ai.type.Content>()) } returns kotlinx.coroutines.flow.flowOf(emptyChunk)
+            val blankRes = svc.scanImagesForForm(chillerForm, listOf(uriGood))
+            assertTrue(blankRes.isFailure)
+
+            // 7. Malformed JSON fails explicitly
+            val badJsonChunk = mockk<com.google.firebase.ai.type.GenerateContentResponse> {
+                io.mockk.every { text } returns "{not-json"
+            }
+            io.mockk.every { primaryModel.generateContentStream(any<com.google.firebase.ai.type.Content>()) } returns kotlinx.coroutines.flow.flowOf(badJsonChunk)
+            val badJsonRes = svc.scanImagesForForm(chillerForm, listOf(uriGood))
+            assertTrue(badJsonRes.isFailure)
+
+            // 8. Large image sampling (> 1440px) succeeds
+            val largeUri = writeTempPng(context, "large_scan.png", width = 3000, height = 2000)
+            io.mockk.every { primaryModel.generateContentStream(any<com.google.firebase.ai.type.Content>()) } returns kotlinx.coroutines.flow.flowOf(jsonChunk)
+            val largeRes = svc.scanImagesForForm(OperationFormsCatalog.allForms.first(), listOf(largeUri))
+            assertTrue(largeRes.isSuccess)
+
+            // 9. Corrupt/integer/NG normalization coverage
+            val secondForm = OperationFormsCatalog.allForms.first()
+            val num2 = secondForm.fields.firstOrNull { it.kind == com.example.data.model.OpFieldKind.NUMBER }?.key
+            val chk2 = secondForm.fields.firstOrNull { it.kind == com.example.data.model.OpFieldKind.CHECK }?.key
+            val mixedPayload = org.json.JSONObject().apply {
+                put(
+                    "readings",
+                    org.json.JSONObject().apply {
+                        if (num2 != null) put(num2, "42.0")
+                        if (chk2 != null) put(chk2, "NG")
+                    },
+                )
+            }.toString()
+            val mixedChunk = mockk<com.google.firebase.ai.type.GenerateContentResponse> {
+                io.mockk.every { text } returns mixedPayload
+            }
+            io.mockk.every { primaryModel.generateContentStream(any<com.google.firebase.ai.type.Content>()) } returns kotlinx.coroutines.flow.flowOf(mixedChunk)
+            val mixedRes = svc.scanImagesForForm(secondForm, listOf(uriGood))
+            assertTrue(mixedRes.isSuccess)
+            if (num2 != null) assertEquals("42", mixedRes.getOrThrow().readings[num2])
+            if (chk2 != null) assertEquals(com.example.data.model.AnomalyEvaluator.CHECK_NG, mixedRes.getOrThrow().readings[chk2])
+        } finally {
+            io.mockk.unmockkStatic("com.google.firebase.ai.FirebaseAIKt")
+        }
+    }
 }
+

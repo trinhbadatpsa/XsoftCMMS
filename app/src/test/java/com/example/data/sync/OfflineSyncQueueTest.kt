@@ -2,8 +2,15 @@ package com.example.data.sync
 
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
+import com.example.util.ConnectivityMonitor
+import io.mockk.every
+import io.mockk.mockk
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -25,6 +32,7 @@ class OfflineSyncQueueTest {
     fun setUp() {
         context = ApplicationProvider.getApplicationContext()
         File(context.filesDir, "xsoft_sync_ops.json").delete()
+        File(context.filesDir, "xsoft_offline_queue.json").delete()
     }
 
     @Test
@@ -167,5 +175,196 @@ class OfflineSyncQueueTest {
         assertEquals(2, processedAfterRestart)
         assertEquals(listOf("k2", "k3"), appliedAfterRestart)
         assertEquals(0, restartedQueue.pendingCount.value)
+    }
+
+    @Test
+    fun `enqueue stamps clock when enqueuedAt non-positive and persists null payload values`() = runTest {
+        val queue = OfflineSyncQueue(
+            context = context,
+            executor = null,
+            clock = Clock.fixed(Instant.ofEpochMilli(777_000L), ZoneOffset.UTC),
+            isOnlineProvider = { true },
+        )
+
+        val persisted = queue.enqueue(
+            SyncOp(
+                collection = "assets",
+                docId = "null_val",
+                payload = mapOf("note" to null, "status" to "OK"),
+                op = OpType.CREATE,
+                enqueuedAt = 0L,
+            ),
+        )
+        assertEquals(777_000L, persisted.enqueuedAt)
+        assertEquals(0, queue.drain()) // null executor returns 0 immediately
+
+        val loaded = queue.listSyncOps().single()
+        assertNull(loaded.payload["note"])
+        assertEquals("OK", loaded.payload["status"])
+        assertEquals(OpType.CREATE, loaded.op)
+    }
+
+    @Test
+    fun `drain handles remote fetch error, older remote timestamp, and empty queue`() = runTest {
+        val resolutions = mutableListOf<Resolution>()
+        var failFetch = true
+        val executor = object : SyncOpExecutor {
+            override suspend fun fetchRemoteUpdatedAt(collection: String, docId: String): Long? {
+                if (failFetch) throw RuntimeException("offline fetch")
+                return 100L
+            }
+
+            override suspend fun applyOp(op: SyncOp, resolution: Resolution) {
+                resolutions.add(resolution)
+            }
+        }
+
+        val queue = OfflineSyncQueue(
+            context = context,
+            executor = executor,
+            delayProvider = {},
+            isOnlineProvider = { true },
+        )
+
+        assertEquals(0, queue.drain()) // empty queue
+
+        queue.enqueue(SyncOp(collection = "assets", docId = "err_fetch", payload = emptyMap(), op = OpType.UPDATE, enqueuedAt = 500L))
+        assertEquals(1, queue.drain())
+
+        failFetch = false
+        queue.enqueue(SyncOp(collection = "assets", docId = "older_remote", payload = emptyMap(), op = OpType.UPDATE, enqueuedAt = 500L))
+        assertEquals(1, queue.drain())
+
+        assertEquals(listOf(Resolution.APPLY, Resolution.APPLY), resolutions)
+    }
+
+    @Test
+    fun `drain handles op already at MAX_SYNC_ATTEMPTS and corrupted blank ops file`() = runTest {
+        val opsFile = File(context.filesDir, "xsoft_sync_ops.json")
+        opsFile.writeText("   ")
+        val executor = object : SyncOpExecutor {
+            override suspend fun fetchRemoteUpdatedAt(collection: String, docId: String): Long? = 10L
+            override suspend fun applyOp(op: SyncOp, resolution: Resolution) {}
+        }
+        val queue = OfflineSyncQueue(context = context, executor = executor, delayProvider = {}, isOnlineProvider = { true })
+        assertTrue(queue.listSyncOps().isEmpty())
+
+        queue.enqueue(
+            SyncOp(
+                collection = "assets",
+                docId = "exhausted",
+                payload = emptyMap(),
+                op = OpType.UPDATE,
+                enqueuedAt = 100L,
+                attempts = MAX_SYNC_ATTEMPTS,
+            ),
+        )
+        assertEquals(0, queue.drain())
+        assertEquals(MAX_SYNC_ATTEMPTS, queue.listSyncOps().single().attempts)
+    }
+
+    @Test
+    fun `readOpsUnsafe falls back for unknown enum values and missing fields`() = runTest {
+        val opsFile = File(context.filesDir, "xsoft_sync_ops.json")
+        opsFile.writeText(
+            """[{"id":"x1","collection":"assets","docId":"d1","op":"UNKNOWN_OP","status":"UNKNOWN_STATUS","lastError":"boom"}]""",
+        )
+        val queue = OfflineSyncQueue(context = context, isOnlineProvider = { true })
+        val op = queue.listSyncOps().single()
+        assertEquals(OpType.UPDATE, op.op)
+        assertEquals(OfflineQueueStatus.PENDING, op.status)
+        assertEquals("boom", op.lastError)
+    }
+
+    @Test
+    fun `start observes connectivity changes and stop cancels job`() = runTest {
+        val onlineFlow = MutableSharedFlow<Boolean>()
+        val monitor = mockk<ConnectivityMonitor>(relaxed = true)
+        every { monitor.observeOnlineStatus() } returns onlineFlow
+        every { monitor.isCurrentlyOnline() } returns true
+
+        val applied = mutableListOf<String>()
+        val executor = object : SyncOpExecutor {
+            override suspend fun fetchRemoteUpdatedAt(collection: String, docId: String): Long? = null
+            override suspend fun applyOp(op: SyncOp, resolution: Resolution) {
+                applied.add(op.docId)
+            }
+        }
+        val queue = OfflineSyncQueue(
+            context = context,
+            connectivity = monitor,
+            executor = executor,
+            delayProvider = {},
+        )
+        queue.enqueue(SyncOp(collection = "assets", docId = "conn1", payload = emptyMap(), op = OpType.UPDATE, enqueuedAt = 10L))
+
+        queue.start(backgroundScope)
+        queue.start(backgroundScope) // idempotent when already active
+        onlineFlow.emit(false)
+        runCurrent()
+        assertTrue(applied.isEmpty())
+
+        onlineFlow.emit(true)
+        runCurrent()
+        assertEquals(listOf("conn1"), applied)
+
+        queue.stop()
+        queue.enqueue(SyncOp(collection = "assets", docId = "conn2", payload = emptyMap(), op = OpType.UPDATE, enqueuedAt = 20L))
+        onlineFlow.emit(false)
+        onlineFlow.emit(true)
+        runCurrent()
+        assertEquals(listOf("conn1"), applied)
+    }
+
+    @Test
+    fun `start without connectivity monitor is a safe no-op`() = runTest {
+        val queue = OfflineSyncQueue(context = context, connectivity = null, isOnlineProvider = { true })
+        queue.start(backgroundScope)
+        queue.stop()
+        assertEquals(0, queue.pendingCount.value)
+    }
+
+    @Test
+    fun `submission queue API supports enqueue, listPending, listAll, updateStatus, and pruneSynced`() = runTest {
+        val queue = OfflineSyncQueue(context = context)
+        assertTrue(queue.listAll().isEmpty())
+
+        File(context.filesDir, "xsoft_offline_queue.json").writeText("   ")
+        assertTrue(queue.listAll().isEmpty())
+
+        val e1 = queue.enqueue(
+            formVersionId = "bm_04_03_03",
+            templateName = "Chiller Log",
+            payloadJson = """{"t":"7.0"}""",
+            attachmentPaths = listOf("/tmp/a.jpg"),
+            clientUpdatedAtIso = "2026-12-29T08:00:00Z",
+        )
+        val e2 = queue.enqueue(
+            formVersionId = "bm_04_03_04",
+            templateName = "Pump Log",
+            payloadJson = """{"p":"4.2"}""",
+            attachmentPaths = emptyList(),
+            clientUpdatedAtIso = "2026-12-29T09:00:00Z",
+        )
+        assertEquals(64, e1.idempotencyKey.length)
+        assertEquals(2, queue.listPending().size)
+
+        queue.updateStatus(e1.localId, OfflineQueueStatus.FAILED, errorMessage = "timeout", incrementAttempt = true)
+        queue.updateStatus(e2.localId, OfflineQueueStatus.SYNCED, errorMessage = null, incrementAttempt = false)
+
+        val allAfter = queue.listAll().associateBy { it.localId }
+        assertEquals(1, allAfter[e1.localId]?.attempts)
+        assertEquals("timeout", allAfter[e1.localId]?.lastError)
+        assertEquals(0, allAfter[e2.localId]?.attempts)
+        assertNull(allAfter[e2.localId]?.lastError)
+        assertEquals(1, queue.listPending().size)
+
+        val pruned = queue.pruneSynced()
+        assertEquals(1, pruned)
+        assertEquals(listOf(e1.localId), queue.listAll().map { it.localId })
+
+        assertNotNull(computeSyncBackoffMs(-1))
+        assertEquals(BASE_BACKOFF_MS, computeSyncBackoffMs(-1))
+        assertEquals(MAX_BACKOFF_MS, computeSyncBackoffMs(20))
     }
 }

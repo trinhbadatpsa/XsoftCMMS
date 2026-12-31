@@ -53,4 +53,32 @@ class SyncQueueCryptoTest {
         val encCrypto = SyncQueueCrypto(encryptedProvider = { true }, secretKeyProvider = { key })
         assertEquals(plain, encCrypto.readText(file))
     }
+
+    @Test
+    fun readText_missingFile_returnsEmptyString() {
+        val dir = Files.createTempDirectory("sync-crypto-missing").toFile()
+        val file = File(dir, "does_not_exist.json")
+        val crypto = SyncQueueCrypto(encryptedProvider = { true }, secretKeyProvider = { testKey() })
+        assertEquals("", crypto.readText(file))
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun readText_malformedEnvelopeMissingColon_throws() {
+        val dir = Files.createTempDirectory("sync-crypto-bad").toFile()
+        val file = File(dir, "bad.json")
+        file.writeText("${SyncQueueCrypto.ENVELOPE_PREFIX}no-separator-here", Charsets.UTF_8)
+        val crypto = SyncQueueCrypto(encryptedProvider = { true }, secretKeyProvider = { testKey() })
+        crypto.readText(file)
+    }
+
+    @Test(expected = Exception::class)
+    fun readText_wrongKey_throwsDecryptionError() {
+        val dir = Files.createTempDirectory("sync-crypto-wrongkey").toFile()
+        val file = File(dir, "ops.json")
+        val writer = SyncQueueCrypto(encryptedProvider = { true }, secretKeyProvider = { testKey() })
+        writer.writeText(file, """[{"id":"secret"}]""")
+
+        val reader = SyncQueueCrypto(encryptedProvider = { true }, secretKeyProvider = { testKey() })
+        reader.readText(file)
+    }
 }

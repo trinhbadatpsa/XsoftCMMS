@@ -40,4 +40,26 @@ class CmmsRepositoryValidationTest {
         assertEquals(Resolution.MERGE_FIELDS, SyncConflictResolver.resolve(op, remoteUpdatedAt = 1_000L))
         assertEquals(Resolution.APPLY, SyncConflictResolver.resolve(op, remoteUpdatedAt = 500L))
     }
+
+    @Test
+    fun `SyncConflictResolver applies CREATE and DELETE when timestamps tie and skips when remote newer`() {
+        val createOp = SyncOp(
+            collection = "assets",
+            docId = "a_new",
+            payload = emptyMap(),
+            op = OpType.CREATE,
+            enqueuedAt = 1_000L,
+        )
+        val deleteOp = SyncOp(
+            collection = "assets",
+            docId = "a_del",
+            payload = emptyMap(),
+            op = OpType.DELETE,
+            enqueuedAt = 1_000L,
+        )
+        assertEquals(Resolution.APPLY, SyncConflictResolver.resolve(createOp, remoteUpdatedAt = 1_000L))
+        assertEquals(Resolution.APPLY, SyncConflictResolver.resolve(deleteOp, remoteUpdatedAt = 1_000L))
+        assertEquals(Resolution.SKIP, SyncConflictResolver.resolve(createOp, remoteUpdatedAt = 1_500L))
+        assertEquals(Resolution.SKIP, SyncConflictResolver.resolve(deleteOp, remoteUpdatedAt = 1_500L))
+    }
 }
