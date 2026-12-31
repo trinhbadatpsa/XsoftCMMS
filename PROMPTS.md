@@ -76,6 +76,14 @@ Tracks the engineering prompts executed for v7.1.0 hardening, testing, security,
 | **G5** | Verify `git remote` & empty-repo note trong `PR_BODY.md` | DONE (không có remote; `b5e7507` root commit; thêm hướng dẫn `How to Apply`) | `docs/play/PR_BODY.md` | `git remote -v` |
 | **G6** | Commit fix, xuất lại FULL patch (5 commits) & 12 lệnh QA | **G1-G6 DONE** (branch `chore/v7.1.0-ci-docs-gate`) | `docs/play/PR_BODY.md`, `PROMPTS.md` | `git commit`, `git format-patch --root HEAD`, 12 QA checks |
 
+## PROMPT-H1..H3 Self-Audit Traceability
+
+| ID | Mục tiêu | Kết quả thực | File | Ghi chú trung thực |
+|---|---|---|---|---|
+| **H1** | Self-audit read-only toàn bộ A1–G6 bằng lệnh mới | DONE (phát hiện & công khai đầy đủ PARTIAL/WAIVED/UNKNOWN) | `H1_SELF_AUDIT.md` | Không sửa code/docs trong H1; kiểm tra tươi `51477bd`, `test-results/`, `jacocoTestReport.xml`, parity 6 khu vực, `CHANGELOG`, `PR_BODY` |
+| **H2** | Liệt kê 3 nhóm A (waived) / B (chưa verify đủ) / C (báo cáo sai trước đó) | DONE (Nhóm C công khai `6` sai sót/hiểu nhầm lịch sử) | `H2_UNRESOLVED.md` | Ghi rõ `CON-07`, `CON-08`, heading `101/102`, `data/ar 1/71`, chưa verify apply lên repo có source, và lỗi `~299K` / `277` / `36ad0af` / `--tests` overwrite |
+| **H3** | Fix đúng các hở thực: bỏ size ước tính lặp, xác minh full VI↔EN structural parity, làm mới `jacocoTestReport.xml`, giữ nguyên `50` XML / `215` tests | DONE (`PR_BODY.md` dùng `see ls -la`; full parity `True` trên 6 khu vực; `jacocoTestReport.xml` tái tạo mới hơn `test-results`; không chạy lẻ `--tests`) | `H3_FIXES.md`, `docs/play/PR_BODY.md`, `PROMPTS.md` | Patch FULL `6` commits (`b5e7507..HEAD`), `30` unique files sau khi thêm 3 báo cáo `H1/H2/H3` |
+
 ## Verified Baseline Summary (Latest Gradle Run)
 - **Unit & UI Tests:** `215` passed across `50` suites (`0` failures, `0` errors, `0` skipped)
 - **JaCoCo Overall:** `6,300 / 7,437` (**84.7% line**) | `1,611 / 2,525` (**63.8% branch**)

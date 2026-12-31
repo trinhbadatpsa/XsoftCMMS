@@ -1,7 +1,7 @@
 # chore(v7.1.0): harden tests, coverage gate, CI, ADRs, docs parity
 
 ## Summary
-Closes release-readiness engineering items **B0–B7**, **C1–C10**, **D1–D9**, **E1–E7**, **F1–F7**, and **G1–G6** for Xsoft CMMS Android v7.1.0 with zero changes to production Kotlin code, `applicationId`, SDK targets, `libs.versions.toml`, `signingConfigs`, or `firestore.rules`.
+Closes release-readiness engineering items **B0–B7**, **C1–C10**, **D1–D9**, **E1–E7**, **F1–F7**, **G1–G6**, and **H1–H3** (honest self-audit corrections) for Xsoft CMMS Android v7.1.0 with zero changes to production Kotlin code, `applicationId`, SDK targets, `libs.versions.toml`, `signingConfigs`, or `firestore.rules`.
 
 - **Automated Tests & Coverage:** `215/215` unit/Robolectric/Compose UI tests passing across `50` suites (`0` failed, `0` skipped) + `11/11` Firestore emulator rules tests. JaCoCo overall **`84.7%` line / `63.8%` branch**, data layer **`91.2%` line / `78.6%` branch**, `data/ai` **`94.2%` line / `83.3%` branch**, `core` **`96.3%` line / `91.7%` branch**, `core/rbac` **`100.0%` line / `87.2%` branch**. `data/ar` (`ArGuidanceService.kt`) waiver documented consistently at **`1.4%` (`1/71`) line / `0.0%` (`0/51`) branch**.
 - **RBAC Matrix:** Expanded `AdminRbacPolicyTest` to verify full `6×8` role×action (`48 + 8` null denials) and `6×21` role×module (`126 + 21` null denials) matrix.
@@ -11,10 +11,10 @@ Closes release-readiness engineering items **B0–B7**, **C1–C10**, **D1–D9*
 - **Release Blockers & QA Artifacts:** Added `docs/RELEASE_BLOCKERS.md` (**`19` hard release blockers + `2` container tooling waivers `CON-07`/`CON-08` = `21` total IDs**), tagged all `53` open `[ ]` items in both READMEs with `BLOCKED_DEVICE` / `BLOCKED_CONSOLE` / `BLOCKED_DOMAIN` + owner, and added `scripts/qa-device-checklist.sh`, `scripts/check-gitignore.sh`, and `docs/play/QA_DEVICE_REPORT_TEMPLATE.md`.
 
 ## How to Apply (Patch Artifact Instructions)
-> This branch is a fresh `git init` repo; `b5e7507` is the root commit (no remote configured). Apply the FULL patch to an empty repo, or merge the branch directly. No conflicts expected.
+> This branch is a fresh `git init` repo; `b5e7507` is the root commit (**no remote; patch applies to empty repo only**). Apply the FULL patch to an empty repo, or merge the branch directly. No conflicts expected on an empty base; apply against a pre-existing `main` repo has **not** been tested here.
 
-- **Apply FULL patch onto empty base:** `/tmp/pr-v7.1.0-ci-docs-FULL.patch` (**`5` commits**: `b5e7507`, `66d493a`, `36ad0af`, `5fe227c`, + G-phase commit; `27` unique files; see `ls -lh` for exact size, `294K` at 4 commits / `~299K` at 5 commits).
-- **Do NOT apply incremental patch alone:** `/tmp/pr-v7.1.0-ci-docs.patch` (`37K`) only contains `66d493a` (kept as optional reference only).
+- **Apply FULL patch onto empty base:** `/tmp/pr-v7.1.0-ci-docs-FULL.patch` (**`6` commits**: `b5e7507`, `66d493a`, `36ad0af`, `5fe227c`, `51477bd`, + H-phase self-audit commit; exact size: **see `ls -la /tmp/pr-v7.1.0-ci-docs-FULL.patch`** — hardcoded estimates removed to avoid self-referential drift).
+- **Do NOT apply incremental patch alone:** `/tmp/pr-v7.1.0-ci-docs.patch` only contains `66d493a` (kept as optional reference only; see `ls -la`).
 
 ## Test Plan
 ```bash
