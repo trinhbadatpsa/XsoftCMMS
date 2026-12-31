@@ -51,7 +51,7 @@ Tracks the engineering prompts executed for v7.1.0 hardening, testing, security,
 | **E4** | Xác minh `CON-07` / `CON-08` & tổng `19 hard + 2 tooling = 21` | DONE (mention cả 2 README, tách rõ section `Tooling Waivers`) | `docs/RELEASE_BLOCKERS.md`, `README.md`, `app/README.md` | `grep -nE 'CON-0[78]' docs/RELEASE_BLOCKERS.md README.md app/README.md` |
 | **E5** | Thêm `scripts/test_yaml_sanity.py` (`4/4`) & verify cross-ref count | DONE (`4/4` pass; `53` `[ ]`, `19` hard IDs, `21` total IDs) | `scripts/test_yaml_sanity.py`, `PROMPTS.md` | `python3 -m unittest scripts/test_yaml_sanity.py -v` |
 | **E6** | Verify `CHANGELOG.md` 7.1.0, `STATUS`, `app/README.md` | DONE (bổ sung rõ `55.0% line` gate trong `CHANGELOG.md`) | `CHANGELOG.md`, `app/README.md` | `grep` kiểm tra bullet & links |
-| **E7** | Commit, cập nhật `PROMPTS.md`, tái tạo patch FULL & 12 lệnh QA | DONE (branch `chore/v7.1.0-ci-docs-gate`) | `PROMPTS.md`, `docs/play/PR_BODY.md` | `git commit`, `git format-patch -3 --stdout`, 12 QA checks |
+| **E7** | Commit, cập nhật `PROMPTS.md`, tái tạo patch FULL & QA checks (J4: không có header `^=== QA ` lưu trong repo để kiểm chứng con số `12`) | DONE (branch `chore/v7.1.0-ci-docs-gate`) | `PROMPTS.md`, `docs/play/PR_BODY.md` | `git commit`, `git format-patch -3 --stdout`, QA checks (count unverified post-reset) |
 
 ## PROMPT-F1..F7 Traceability
 
@@ -74,7 +74,7 @@ Tracks the engineering prompts executed for v7.1.0 hardening, testing, security,
 | **G3** | Verify JaCoCo XML + đủ `50` suite / `215` tests trên đĩa | DONE (đã chạy lại full `:app:testDebugUnitTest :app:jacocoTestReport` khôi phục `50` XML / `215` tests / `0` fail / `0` skip) | `app/build/test-results/`, `jacocoTestReport.xml` | `./gradlew :app:testDebugUnitTest :app:jacocoTestReport` |
 | **G4** | Verify bảng `PROMPT-F1..F7` trong `PROMPTS.md` | DONE (đủ 7 dòng `F1`–`F7`; sửa typo `277` → `27`) | `PROMPTS.md` | `grep -nE 'PROMPT-F|\*\*F[1-7]\*\*'` |
 | **G5** | Verify `git remote` & empty-repo note trong `PR_BODY.md` | DONE (không có remote; `b5e7507` root commit; thêm hướng dẫn `How to Apply`) | `docs/play/PR_BODY.md` | `git remote -v` |
-| **G6** | Commit fix, xuất lại FULL patch (5 commits) & 12 lệnh QA | **G1-G6 DONE** (branch `chore/v7.1.0-ci-docs-gate`) | `docs/play/PR_BODY.md`, `PROMPTS.md` | `git commit`, `git format-patch --root HEAD`, 12 QA checks |
+| **G6** | Commit fix, xuất lại FULL patch (5 commits) & QA checks (J4/H2: 11 lệnh chạy thực + 1 đọc XML; `^=== QA ` trong H1–H3 = `0`) | **G1-G6 DONE** (branch `chore/v7.1.0-ci-docs-gate`) | `docs/play/PR_BODY.md`, `PROMPTS.md` | `git commit`, `git format-patch --root HEAD`, 11 active checks + 1 XML read |
 
 ## PROMPT-H1..H3 Self-Audit Traceability
 
@@ -84,9 +84,41 @@ Tracks the engineering prompts executed for v7.1.0 hardening, testing, security,
 | **H2** | Liệt kê 3 nhóm A (waived) / B (chưa verify đủ) / C (báo cáo sai trước đó) | DONE (Nhóm C công khai `6` sai sót/hiểu nhầm lịch sử) | `H2_UNRESOLVED.md` | Ghi rõ `CON-07`, `CON-08`, heading `101/102`, `data/ar 1/71`, chưa verify apply lên repo có source, và lỗi `~299K` / `277` / `36ad0af` / `--tests` overwrite |
 | **H3** | Fix đúng các hở thực: bỏ size ước tính lặp, xác minh full VI↔EN structural parity, làm mới `jacocoTestReport.xml`, giữ nguyên `50` XML / `215` tests | DONE (`PR_BODY.md` dùng `see ls -la`; full parity `True` trên 6 khu vực; `jacocoTestReport.xml` tái tạo mới hơn `test-results`; không chạy lẻ `--tests`) | `H3_FIXES.md`, `docs/play/PR_BODY.md`, `PROMPTS.md` | Patch FULL `6` commits (`b5e7507..HEAD`), `30` unique files sau khi thêm 3 báo cáo `H1/H2/H3` |
 
+## PROMPT-J1..J6 Traceability
+
+| ID | Mục tiêu | Kết quả | File thay đổi | Lệnh đã chạy |
+|---|---|---|---|---|
+| **J1** | Forensic workspace audit | **`WORKSPACE_PARTIAL_GIT`** (`55` main, `51` test, `1` debug, `1` androidTest, build/docs/scripts intact; `.git`, patch, `app/build` mất do container reset lúc `2026-12-31 08:51 UTC`) | `J1_FORENSIC_OUTPUT.md` | `uptime`, `find`, `ls --time-style=full-iso`, `grep` |
+| **J2** | Fix 2 sai lệch I3 (Screenshot table & code fence count) | **DONE** (Option A thêm cột `Note` vào EN → `8` dòng × `4` cột cả 2 README; Python xác nhận `24` top + `4` indent = `28` fences) | `README.md`, `H3_FIXES.md`, `docs/play/PR_BODY.md` | Python fence counter, table col/row verifier |
+| **J3** | Backup + reconstruct `.git` (1 commit) + rebuild test/jacoco + FULL patch | **DONE** (`BUILD SUCCESSFUL in 1m 48s`; `50` XML / `215` tests / `0` fail / `0` skip; `jacocoTestReport.xml` `969935B`, overall `84.7%` L `6299/7437` / `63.8%` B, `data/ai` `94.2%` L / `83.3%` B; gate exit `0`; single-commit history) | `docs/ANDROID_V7_1_0_STATUS.md`, `/tmp/pr-v7.1.0-ci-docs-FULL.patch` | `git init -b chore/v7.1.0-ci-docs-gate`, `./gradlew :app:testDebugUnitTest :app:jacocoTestReport`, `scripts/check-coverage-gate.py`, `git format-patch --root HEAD`, `git apply --reverse --check` |
+| **J4** | Đếm QA chính xác (`12 lệnh QA`) | **DONE** (`^=== QA ` = `0` trên `PROMPTS.md`, `H1–H3`, `I1–I4`; sửa wording `E7`/`G6` không giữ con số `12` chưa verify) | `PROMPTS.md` | `grep -nE '12 (lệnh\|QA)'`, `grep -cE '^=== QA '` |
+| **J5** | Chi tiết hóa `A1–A10` trong `H1_SELF_AUDIT.md` | **DONE** (thêm `H1_ADDENDUM_J5` gồm 10 dòng riêng; verify toàn bộ file evidence trên đĩa + `@Test` counts `16`/`10`/`4`) | `H1_SELF_AUDIT.md` | `ls` 12 evidence paths, Python `@Test` counter |
+| **J6** | Cập nhật `PR_BODY.md`, `PROMPTS.md`, commit & xuất patch FULL | **DONE** (reconstructed single-commit history; exact `git ls-files` count; `J_REPORT.md`) | `docs/play/PR_BODY.md`, `PROMPTS.md`, `J_REPORT.md` | `git add` (exclude secrets/`.aistudio`/`google-services.json`), `git commit`, `git format-patch --root HEAD` |
+
+## PROMPT-K1..K6 Traceability
+
+| ID | Mục tiêu | Kết quả | File thay đổi | Lệnh đã chạy |
+|---|---|---|---|---|
+| **K1** | Forensic patch size (`8.2MB`) | **DONE** (`8,218,200B` = `6,672,693B` binary `23` files + `1,516,049B` text + `29,458B` header; `0` build artifacts/secrets; hợp lý) | `K1_PATCH_FORENSIC.md` | Python patch splitter, `grep -c 'GIT binary patch'` |
+| **K2** | Verify `231` tracked files | **DONE** (`231` files = full repo snapshot; `0` forbidden; `55/51/1/1` Kotlin; `8` ADR; `scripts` `10` tracked / `11` disk do `__pycache__/`; lưu ý `4` file `public/assets/aistudio/` `120K`) | `K2_FILES_AUDIT.md` | `git ls-files`, `git status --short` |
+| **K3** | Reconcile `6299` vs `6300` | **DONE** (live JaCoCo XML = `6299/7437` = `84.69813%` (`84.7%`); sửa `6300` → `6299` tại `README.md`, `app/README.md`, `PROMPTS.md`, `ANDROID_V7_1_0_STATUS.md`) | `README.md`, `app/README.md`, `PROMPTS.md`, `docs/ANDROID_V7_1_0_STATUS.md`, `K3-K6_CONSISTENCY.md` | Python XML parser, `grep -rnE '6,?300'` |
+| **K4** | Paste & verify `J1_FORENSIC_OUTPUT.md` + `J_REPORT.md` | **DONE** (raw `uptime`, `08:51:38`, `find` rỗng, `GIT=NO`, `PATCH=NO`, `TEST_RESULTS=NO`, `JACOCO=NO` đều xác thực) | `K3-K6_CONSISTENCY.md` | `view_file` full contents |
+| **K5** | Verify Screenshot `Note` + `PR_BODY` + `CHANGELOG` | **DONE** (EN/VI `4` cột × `8` dòng tương đương ngữ nghĩa; `PR_BODY` cập nhật `234` files & K6 conflict warning; bổ sung reconstruct note vào `CHANGELOG.md`) | `CHANGELOG.md`, `docs/play/PR_BODY.md`, `K3-K6_CONSISTENCY.md` | `grep` |
+| **K6** | Forward-apply mock repo có sẵn source | **CONFLICT CONFIRMED (`exit 1`)** (`58` files `already exists in working directory`: `55` Kotlin + `build.gradle.kts` + `settings.gradle.kts` + `README.md`; không tự fix; đã ghi vào `PR_BODY.md`) | `docs/play/PR_BODY.md`, `K3-K6_CONSISTENCY.md` | `git -C /tmp/wt-mock-real apply --check` |
+
+## PROMPT-L1..L5 Traceability
+
+| ID | Scope | Status | Artifact |
+|---|---|---|---|
+| **L1** | Project structure (full tree + exact category counts = `234`) | DONE | `PROJECT_STRUCTURE.md` |
+| **L2** | Commercial readiness (Play Store, Firebase Console, Legal, 19 blockers + 2 waivers, Tech Debt, 3 paths) | DONE | `COMMERCIAL_READINESS.md` |
+| **L3** | Done matrix (`18` features, live XML test counts = `215` / `50` suites) | DONE | `DONE_MATRIX.md` |
+| **L4** | Gap analysis (4 groups: `NOT DONE` / `PARTIAL` / `BLOCKED` / `WAIVED` + audit discrepancies) | DONE | `GAP_ANALYSIS.md` |
+| **L5** | Commercial decision (Go/No-Go, Merge/Ship readiness, `MERGE_NOW_SHIP_LATER`, Next Actions) | DONE | `COMMERCIAL_DECISION.md` |
+
 ## Verified Baseline Summary (Latest Gradle Run)
 - **Unit & UI Tests:** `215` passed across `50` suites (`0` failures, `0` errors, `0` skipped)
-- **JaCoCo Overall:** `6,300 / 7,437` (**84.7% line**) | `1,611 / 2,525` (**63.8% branch**)
+- **JaCoCo Overall:** `6,299 / 7,437` (**84.7% line**) | `1,611 / 2,525` (**63.8% branch**)
 - **JaCoCo Data Layer (`com.example.data.*`):** `1,863 / 2,042` (**91.2% line**) | `626 / 796` (**78.6% branch**)
 - **JaCoCo `data/ai`:** `507 / 538` (**94.2% line**) | `220 / 264` (**83.3% branch**) — exceeds `55.0%` line / `46.0%` branch gate (`VisionScannerService.kt`: **90.7% line / 78.9% branch**)
 - **JaCoCo `core` / `core/rbac`:** `core` **96.3% line / 91.7% branch** (`AppModule.kt` 100.0%, `AppCheckHelper.kt` 95.6% / 91.7%); `core/rbac` **100.0% line / 87.2% branch**

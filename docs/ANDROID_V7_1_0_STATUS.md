@@ -7,7 +7,7 @@ Generated after verifying `./gradlew :app:testDebugUnitTest :app:jacocoTestRepor
 | Area | Item | Status | Evidence / Blocker |
 |---|---|---|---|
 | **Tests** | Unit + Robolectric + Compose UI suite | **DONE** | `215` tests across `50` suites (`0` fail, `0` error, `0` skip) |
-| **Coverage** | Overall JaCoCo coverage | **DONE** | **`84.7%` line** (`6,300/7,437`) / **`63.8%` branch** (`1,611/2,525`) |
+| **Coverage** | Overall JaCoCo coverage | **DONE** | **`84.7%` line** (`6,299/7,437`) / **`63.8%` branch** (`1,611/2,525`) |
 | **Coverage** | Data layer (`com.example.data.*`) | **DONE** | **`91.2%` line** (`1,863/2,042`) / **`78.6%` branch** (`626/796`) |
 | **Coverage** | `data/ai` gate (`>= 55.0%` line, `>= 46.0%` branch) | **DONE** | **`94.2%` line** (`507/538`) / **`83.3%` branch** (`220/264`); `VisionScannerService.kt`: `90.7%` / `78.9%` |
 | **Coverage** | `core` & `core/rbac` | **DONE** | `core`: **`96.3%` line / `91.7%` branch** (`AppModule.kt` `100.0%`, `AppCheckHelper.kt` `95.6%`/`91.7%`); `core/rbac`: **`100.0%` line / `87.2%` branch** |
@@ -52,3 +52,12 @@ Generated after verifying `./gradlew :app:testDebugUnitTest :app:jacocoTestRepor
 
 - **`CON-07` (Semgrep local unavailable):** `semgrep` binary and `pip` are absent in the cloud container; rely on CI `sast` job (`continue-on-error: true`, SARIF upload). Static secret grep on `app/` returned empty. Owner: Security / CI Owner.
 - **`CON-08` (PyYAML unavailable):** `pip`, `ensurepip`, `sudo`, and `apt-get` are absent in the cloud container; validated `.github/workflows/android.yml` with `scripts/yaml_sanity.py` (0 errors) and `npx -y yaml-lint` (`✔`). Owner: Release / CI Owner.
+
+## Container Reset Incident (J-Phase)
+- **Date:** 2026-12-31
+- **What happened:** The cloud container restarted/reset around `2026-12-31 08:51 UTC` (`uptime` `29 min` at J1 audit) between I-phase and J-phase.
+- **What was lost:** `.git/` (original 6 commits `b5e7507..d7faa96`), `/tmp/pr-v7.1.0-ci-docs-FULL.patch`, `/tmp/pr-v7.1.0-ci-docs.patch`, and `app/build/` (prior `test-results/` and `jacocoTestReport.xml`).
+- **What was preserved:** Full Kotlin source (`55` main, `51` test incl. manual `ReleaseMinificationSmokeTest.kt`, `1` debug, `1` androidTest), Gradle build configs, `README.md`, `app/README.md`, `CHANGELOG.md`, `PROMPTS.md`, `docs/*`, `scripts/*`, `H1–H3`, and `I1–I4`.
+- **Reconstruction:** Re-initialized `.git` on branch `chore/v7.1.0-ci-docs-gate` with **single-commit history; original 6 commits lost**. Re-ran `./gradlew :app:testDebugUnitTest :app:jacocoTestReport --console=plain` and regenerated `/tmp/pr-v7.1.0-ci-docs-FULL.patch`.
+- **Impact:** PR will have **1 commit** (not 6); reviewers should use **squash merge** when importing from the reconstructed repo/patch.
+

@@ -30,14 +30,14 @@ Native Android (**Kotlin + Jetpack Compose + Material 3**, **Android 8.0+ / API 
 | AR Repair Guidance | ![AR Repair](docs/screenshots/ar-repair.jpg) |
 
 ### Screenshot Files
-| File | Screen | Status |
-|---|---|---|
-| `docs/screenshots/auth.jpg` | Auth (Google Sign-In) | Mockup → replace after QA |
-| `docs/screenshots/dashboard.jpg` | Dashboard + Sync Badge | Mockup → replace after QA |
-| `docs/screenshots/operations.jpg` | Operations Logbook | Mockup → replace after QA |
-| `docs/screenshots/equipment.jpg` | Equipment Register + AR Entry | Mockup → replace after QA |
-| `docs/screenshots/ai-vision.jpg` | AI Vision Scanner | Mockup → replace after QA |
-| `docs/screenshots/ar-repair.jpg` | AR Repair Guidance | Mockup → replace after QA |
+| File | Screen | Note | Status |
+|---|---|---|---|
+| `docs/screenshots/auth.jpg` | Auth | Google Sign-In via Credential Manager | Mockup → replace after QA |
+| `docs/screenshots/dashboard.jpg` | Dashboard | 17-system dashboard + Sync Badge header | Mockup → replace after QA |
+| `docs/screenshots/operations.jpg` | Operations | BM.QT.KT.04.03 logbook + signature canvas | Mockup → replace after QA |
+| `docs/screenshots/equipment.jpg` | Equipment | Equipment register + AR Repair button | Mockup → replace after QA |
+| `docs/screenshots/ai-vision.jpg` | AI Vision | AI camera reading HMI/gauges | Mockup → replace after QA |
+| `docs/screenshots/ar-repair.jpg` | AR Repair | AR overlay anchored to RepairStep | Mockup → replace after QA |
 
 ### Capturing Real Screenshots
 1. Install debug APK on a physical device (API 26+).
@@ -437,7 +437,7 @@ Run `./gradlew :app:jacocoTestReport` → HTML report at `app/build/reports/jaco
 | `ui/viewmodel` | 80.1% (125/156) | 33.8% (25/74) |
 | `util` | 98.3% (115/117) | 79.7% (59/74) |
 | `root` (`MainActivity`/`Application`) | 0.0% (0/60) | 0.0% (0/16) |
-| **Overall (incl. Compose UI)** | **84.7% (6300/7437)** | **63.8% (1611/2525)** |
+| **Overall (incl. Compose UI)** | **84.7% (6299/7437)** | **63.8% (1611/2525)** |
 
 `data/ai` breakdown: `OfflineVisionDefectClassifier.kt` **100.0% line / 89.5% branch**, `ThinkingLevelCompat.kt` **100.0% line / 100.0% branch**, `VisionResult.kt` **100.0% line**, `VisionScannerService.kt` **90.7% line / 78.9% branch**. `core` breakdown: `AppModule.kt` **100.0% line**, `AppCheckHelper.kt` **95.6% line / 91.7% branch**.
 

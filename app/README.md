@@ -450,7 +450,7 @@ Chạy `./gradlew :app:jacocoTestReport` → báo cáo HTML tại `app/build/rep
 | `ui/viewmodel` | 80.1% (125/156) | 33.8% (25/74) |
 | `util` | 98.3% (115/117) | 79.7% (59/74) |
 | `root` (`MainActivity`/`Application`) | 0.0% (0/60) | 0.0% (0/16) |
-| **Tổng thể (gồm Compose UI)** | **84.7% (6300/7437)** | **63.8% (1611/2525)** |
+| **Tổng thể (gồm Compose UI)** | **84.7% (6299/7437)** | **63.8% (1611/2525)** |
 
 Chi tiết `data/ai`: `OfflineVisionDefectClassifier.kt` **100.0% line / 89.5% branch**, `ThinkingLevelCompat.kt` **100.0% line / 100.0% branch**, `VisionResult.kt` **100.0% line**, `VisionScannerService.kt` **90.7% line / 78.9% branch**. Chi tiết `core`: `AppModule.kt` **100.0% line**, `AppCheckHelper.kt` **95.6% line / 91.7% branch**.
 

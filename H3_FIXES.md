@@ -42,3 +42,8 @@
    - Regenerated `/tmp/pr-v7.1.0-ci-docs-FULL.patch` (`6` commits) and verified forward apply on empty repo + reverse check on HEAD.
 
 SIGN-OFF: Release Engineering Agent | 2026-12-31T04:36Z | H3_COMPLETE (all actionable audit gaps fixed; external waivers documented)
+
+## J2.1_SCREENSHOT_PARITY
+- **Decision:** **Option A** — Added `Note` column to `README.md` `### Screenshot Files` table (EN `3 cols` → `4 cols`: `File | Screen | Note | Status`) matching `app/README.md` `### Danh sách tệp Screenshot` (`Tệp | Màn hình | Chú thích | Trạng thái`), with `6` data rows on both sides.
+- **Verification:** `grep -c '^|'` on both tables reports identical row count (`8` markdown lines = header + separator + 6 data rows) and `4` columns each.
+

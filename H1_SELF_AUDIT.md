@@ -90,3 +90,18 @@ PR_BODY.md:16: ... see `ls -lh` for exact size, `294K` at 4 commits / `~299K` at
 | **Device / Console / Domain Release** | `DEV-01..10`, `CON-01..06`, `DOM-01..03` | **NOT DONE** | `docs/RELEASE_BLOCKERS.md` (`19` hard blockers OPEN) | Requires physical devices, Console credentials, keystore, HTTPS domain |
 
 SIGN-OFF: Release Engineering Agent | 2026-12-31T04:34Z | H1_COMPLETE (PARTIAL/WAIVED/UNKNOWN items flagged honestly)
+
+## H1_ADDENDUM_J5 — A1-A10 breakdown
+| ID | Scope | Status | Evidence |
+|---|---|---|---|
+| A1 | `data/ai` coverage | DONE | `94.2%` line / `83.3%` branch (`VisionScannerServiceTest` `16` `@Test`, `OfflineVisionDefectClassifierTest` `10` `@Test`, `ThinkingLevelCompatTest` `4` `@Test`) |
+| A2 | 6 new suites | DONE | `CmmsModelsTest.kt`, `TechnicalCatalogTest.kt`, `IotGatewayTest.kt`, `ReportExporterTest.kt`, `CmmsViewModelTest.kt`, `DynamicFieldComponentsTest.kt` (all verified on disk) |
+| A3 | Stale audit | DONE | `0` stale numbers (verified by prior grep; `1/71` verified across `README.md`, `app/README.md`, `PROMPTS.md`) |
+| A4 | `AppLog` | DONE (static) | `app/src/main/java/com/example/util/AppLog.kt` + `AppLogTest.kt`; Logcat verification `BLOCKED_DEVICE` (`DEV-02`) |
+| A5 | `ResilienceChecker` | PARTIAL | Code DONE; `RESILIENCE_ENFORCE=false` (`docs/adr/0007-resilience-root-tamper.md`) |
+| A6 | Play Integrity toggle | PARTIAL | Code DONE; Console SHA-256 `BLOCKED_CONSOLE` (`CON-01`) |
+| A7 | CI security jobs | DONE | `.github/workflows/android.yml` (`sast`, `dependency-scan`, `npm-audit`) |
+| A8 | CT review | DONE | `docs/security/CERTIFICATE_TRANSPARENCY.md` + `scripts/check-ct.sh` |
+| A9 | `SyncQueueCrypto` | PARTIAL | `app/src/main/java/com/example/data/sync/SyncQueueCrypto.kt`; device keystore QA `BLOCKED_DEVICE` (`DEV-06`) |
+| A10 | Release status | DONE | `docs/ANDROID_V7_1_0_STATUS.md` |
+
