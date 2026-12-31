@@ -57,13 +57,24 @@ Tracks the engineering prompts executed for v7.1.0 hardening, testing, security,
 
 | ID | Mục tiêu | Kết quả | File | Lệnh đã chạy |
 |---|---|---|---|---|
-| **F1** | Forward apply FULL patch lên clean base | DONE (`b5e7507` là root commit — không có `b5e7507~1`; forward apply trên empty git repo `/tmp/wt-fwd-empty` exit `0`, `277` files, `0` conflict) | `/tmp/pr-v7.1.0-ci-docs-FULL.patch` | `git apply --check`, `git apply` |
+| **F1** | Forward apply FULL patch lên clean base | DONE (`b5e7507` là root commit — không có `b5e7507~1`; forward apply trên empty git repo `/tmp/wt-fwd-empty` exit `0`, **`27`** unique files, `0` conflict) | `/tmp/pr-v7.1.0-ci-docs-FULL.patch` | `git apply --check`, `git apply` |
 | **F2** | Xác minh `7` files trong `36ad0af` + `yaml_sanity.py` | DONE (đủ `7` files gồm `scripts/test_yaml_sanity.py` & `docs/play/PR_BODY.md`; `yaml_sanity.py` ở `66d493a`, cả 2 là file thường `-rwxr-xr-x`) | `scripts/test_yaml_sanity.py`, `scripts/yaml_sanity.py` | `git show --stat 36ad0af`, `ls -la`, `git log --oneline -- scripts/yaml_sanity.py` |
 | **F3** | Sweep `1/70` stale & đối chiếu JaCoCo XML | DONE (`0` stale `1/70`; mọi nơi dùng `1/71` khớp XML `covered=1, missed=70, total=71`) | `README.md`, `app/README.md`, `PROMPTS.md`, `docs/ANDROID_V7_1_0_STATUS.md` | `grep -rnE '1/7[01]' --include="*.md"` + XML parser |
 | **F4** | Audit mọi mục `[x]` trong README EN/VI | DONE (`0` `[x]` sai; Gradle `9.3.1`, JaCoCo XML `948K`, `8` ADR, `FirestoreRulesValidator.kt` chỉ ở `app/src/debug/`, `firebase deploy` đã là `[ ] CON-05`) | `README.md`, `app/README.md` | `grep -nE '\[x\]'`, `./gradlew --version`, `ls docs/adr/` |
 | **F5** | Test & bổ sung `usage()` / `--help` cho `scripts/qa-device-checklist.sh` | DONE (`--help`, `soak --help`, `screenshots --help` exit `0`; `preflight` không có thiết bị exit `1` rõ ràng) | `scripts/qa-device-checklist.sh` | 4 subcommand tests + `bash -n` |
 | **F6** | Spot-check 3 heading EN↔VI + `CON-07/08` + `Step 1–7` | DONE (cấu trúc khớp; `CON-07/08` có mặt cả 2 README; `EN_STEPS=7`, `VI_STEPS=7`) | `README.md`, `app/README.md` | `grep` spot-checks |
 | **F7** | Kiểm tra `QA_DEVICE_REPORT_TEMPLATE`, `CHANGELOG` date, `PR_BODY` | DONE (`QA_TPL_CON07_08=0`; giữ tag day `2026-12-30` kèm ghi chú sign-off `2026-12-31`; `PR_BODY` cập nhật 4 commits & FULL patch) | `CHANGELOG.md`, `docs/play/PR_BODY.md`, `PROMPTS.md` | `grep`, `git commit`, `git format-patch --root HEAD` |
+
+## PROMPT-G1..G6 Traceability
+
+| ID | Mục tiêu | Kết quả | File | Lệnh đã chạy |
+|---|---|---|---|---|
+| **G1** | Xác định `docs/ANDROID_V7_1_0_STATUS.md` ở commit nào & verify nội dung | DONE (`b5e7507` + `66d493a`; đủ `CON-07`/`08`, `RELEASE_BLOCKERS`, `data/ar 1/71`) | `docs/ANDROID_V7_1_0_STATUS.md` | `git log --oneline`, `grep` |
+| **G2** | Verify `27` unique files + `0` forbidden + sửa size trong `PR_BODY.md` | DONE (`27` unique files, `0` forbidden, `PR_BODY` ghi rõ `5` commits & size chính xác) | `docs/play/PR_BODY.md` | `git ls-files`, `grep` forbidden |
+| **G3** | Verify JaCoCo XML + đủ `50` suite / `215` tests trên đĩa | DONE (đã chạy lại full `:app:testDebugUnitTest :app:jacocoTestReport` khôi phục `50` XML / `215` tests / `0` fail / `0` skip) | `app/build/test-results/`, `jacocoTestReport.xml` | `./gradlew :app:testDebugUnitTest :app:jacocoTestReport` |
+| **G4** | Verify bảng `PROMPT-F1..F7` trong `PROMPTS.md` | DONE (đủ 7 dòng `F1`–`F7`; sửa typo `277` → `27`) | `PROMPTS.md` | `grep -nE 'PROMPT-F|\*\*F[1-7]\*\*'` |
+| **G5** | Verify `git remote` & empty-repo note trong `PR_BODY.md` | DONE (không có remote; `b5e7507` root commit; thêm hướng dẫn `How to Apply`) | `docs/play/PR_BODY.md` | `git remote -v` |
+| **G6** | Commit fix, xuất lại FULL patch (5 commits) & 12 lệnh QA | **G1-G6 DONE** (branch `chore/v7.1.0-ci-docs-gate`) | `docs/play/PR_BODY.md`, `PROMPTS.md` | `git commit`, `git format-patch --root HEAD`, 12 QA checks |
 
 ## Verified Baseline Summary (Latest Gradle Run)
 - **Unit & UI Tests:** `215` passed across `50` suites (`0` failures, `0` errors, `0` skipped)
